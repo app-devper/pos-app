@@ -43,10 +43,10 @@ class ProductListRow extends StatelessWidget {
     final colors = AppColors.of(context);
     return ListTile(
       title: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Flexible(child: Text(product.name)),
-          const SizedBox(width: 8),
-          AppTag(label: findCategoryType(product.category).name),
+          Expanded(child: Text(product.name)),
+          ..._categoryTag(),
         ],
       ),
       subtitle: Text.rich(
@@ -60,6 +60,22 @@ class ProductListRow extends StatelessWidget {
       ),
       onTap: onTap,
     );
+  }
+
+  /// The widest a category tag is drawn; a longer name shortens.
+  static const double _tagMaxWidth = 96;
+
+  /// The product's category beside its name; none for an uncategorised one.
+  List<Widget> _categoryTag() {
+    final category = findCategoryType(product.category);
+    if (category.type == categoryTypes.first.type) return const [];
+    return [
+      const SizedBox(width: 8),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _tagMaxWidth),
+        child: AppTag(label: category.name),
+      ),
+    ];
   }
 
   TextSpan _summary(BuildContext context) {

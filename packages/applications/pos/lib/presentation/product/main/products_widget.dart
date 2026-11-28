@@ -206,7 +206,10 @@ class _ProductsWidgetState extends State<ProductsWidget> {
         if (state.items.isEmpty) {
           return Expanded(
             child: ListEmptyState(
-              searched: _searchEditingController.text.isNotEmpty,
+              // A search, or a stock pill, that finds nothing is not a shop
+              // without products.
+              searched: _searchEditingController.text.isNotEmpty ||
+                  state.stockFilter != ProductStockFilter.all,
               icon: Icons.inventory_2_outlined,
               title: Languages.of(context).noProductsYet,
               addLabel: Languages.of(context).addFirstProduct,

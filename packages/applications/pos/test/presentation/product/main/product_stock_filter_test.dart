@@ -128,5 +128,83 @@ void main() {
       expect(tag.label, 'สินค้าอื่นๆ');
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('a pill that matches nothing says so, not that the shop has '
+        'no products', (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      sl.registerFactory(() => ProductsViewModel(
+          productRepo:
+              _Catalogue([sellingProduct('a', name: 'Paracetamol')])));
+      await tester.pumpWidget(MaterialApp(
+        theme: CustomTheme.mainTheme,
+        localizationsDelegates: const [thaiLanguages],
+        home: Scaffold(
+          body: ProductsWidget(
+              onSelected: (_) {}, onMenu: () {}, onAdd: () {}),
+        ),
+      ));
+      await tester.pump();
+
+      await tester.tap(find.text('หมด 0'));
+      await tester.pump();
+
+      expect(find.text('ยังไม่มีสินค้า'), findsNothing);
+      expect(find.text('เพิ่มสินค้ารายการแรก'), findsNothing);
+    });
+
+    // The 320 px list beside a product's detail, at a large text size: a
+    // long name keeps room of its own, the longest category shortens.
+    testWidgets('a long name and the longest category share a 320 px row '
+        'at a large text size', (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      const name =
+          'ยาแก้ปวดลดไข้ชนิดเม็ดเคลือบฟิล์มสำหรับผู้ใหญ่และเด็กอายุมากกว่าสิบสองปี';
+      sl.registerFactory(() => ProductsViewModel(
+          productRepo: _Catalogue([
+            sellingProduct('a', name: name, category: 'BeautyProducts'),
+          ])));
+      await tester.pumpWidget(MaterialApp(
+        theme: CustomTheme.mainTheme,
+        localizationsDelegates: const [thaiLanguages],
+        home: Scaffold(
+          body: ProductsWidget(
+              onSelected: (_) {}, onMenu: () {}, onAdd: () {}),
+        ),
+      ));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      final nameBox = tester.getSize(find.text(name));
+      expect(nameBox.width, greaterThan(140),
+          reason: 'the name keeps at least half the row');
+      final tag = tester.getSize(find.byType(AppTag));
+      expect(tag.width, lessThanOrEqualTo(96));
+    });
+
+    testWidgets('an uncategorised product carries no tag', (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      sl.registerFactory(() => ProductsViewModel(
+          productRepo: _Catalogue(
+              [sellingProduct('a', name: 'Paracetamol', category: 'None')])));
+      await tester.pumpWidget(MaterialApp(
+        theme: CustomTheme.mainTheme,
+        localizationsDelegates: const [thaiLanguages],
+        home: Scaffold(
+          body: ProductsWidget(
+              onSelected: (_) {}, onMenu: () {}, onAdd: () {}),
+        ),
+      ));
+      await tester.pump();
+
+      expect(find.byType(AppTag), findsNothing);
+    });
   });
 }
