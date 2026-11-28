@@ -7,6 +7,7 @@ import 'package:design_system/theme/app_colors.dart';
 import 'package:design_system/theme/text_styles.dart';
 
 // Project imports:
+import 'package:design_system/widgets/app_tag.dart';
 import 'package:pos/domain/model/core/core.dart';
 import 'package:pos/domain/model/product/product.dart';
 import 'package:pos/localizations/language/languages.dart';
@@ -41,7 +42,13 @@ class ProductListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return ListTile(
-      title: Text(product.name),
+      title: Row(
+        children: [
+          Flexible(child: Text(product.name)),
+          const SizedBox(width: 8),
+          AppTag(label: findCategoryType(product.category).name),
+        ],
+      ),
       subtitle: Text.rich(
         _summary(context),
         style: TextStyle(color: colors.textSecondary, fontSize: 14),

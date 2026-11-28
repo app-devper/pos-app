@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:design_system/widgets/app_tag.dart';
+import 'package:design_system/widgets/filter_pills.dart';
 import 'package:design_system/widgets/responsive.dart';
 
 // Project imports:
@@ -127,9 +129,49 @@ class _ProductsWidgetState extends State<ProductsWidget> {
             ]
           ],
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+          child: _buildStockPills(),
+        ),
         const Divider(height: 1),
         _buildProductList(),
       ],
+    );
+  }
+
+  /// ทั้งหมด, ใกล้หมด and หมด, each with how many the search found.
+  Widget _buildStockPills() {
+    return ValueListenableBuilder<ProductsState>(
+      valueListenable: _viewModel.state,
+      builder: (context, state, _) {
+        final strings = Languages.of(context);
+        return Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilterPills<ProductStockFilter>(
+            scrollable: true,
+            selected: state.stockFilter,
+            onSelected: _viewModel.selectStockFilter,
+            items: [
+              FilterPill(
+                value: ProductStockFilter.all,
+                label: strings.allCategories,
+                count: state.counts.all,
+              ),
+              FilterPill(
+                value: ProductStockFilter.low,
+                label: strings.lowStock,
+                count: state.counts.low,
+                tone: AppTagTone.warning,
+              ),
+              FilterPill(
+                value: ProductStockFilter.out,
+                label: strings.outOfStock,
+                count: state.counts.out,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
