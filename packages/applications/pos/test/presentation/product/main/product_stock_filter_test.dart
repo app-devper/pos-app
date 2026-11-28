@@ -1,0 +1,132 @@
+// The สินค้า list's stock pills: ทั้งหมด, ใกล้หมด and หมด, each with how
+// many products it holds, narrowing the list together with the search.
+
+import 'dart:async';
+
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pos/container.dart';
+import 'package:pos/domain/model/product/product.dart';
+import 'package:pos/domain/repositories/product_repository.dart';
+import 'package:pos/presentation/product/main/product_list_row.dart';
+import 'package:pos/presentation/product/main/products_state.dart';
+import 'package:pos/presentation/product/main/products_view_model.dart';
+import 'package:pos/presentation/product/main/products_widget.dart';
+
+import '../../../support/app_fonts.dart';
+import '../../../support/app_languages.dart';
+import '../../../support/selling_products.dart';
+
+class _Catalogue implements ProductRepository {
+  final List<Product> products;
+  _Catalogue(this.products);
+
+  @override
+  Stream<void> get catalogueChanges => const Stream.empty();
+
+  @override
+  Future<List<Product>> getLocalProducts() async => products;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+final _catalogue = [
+  sellingProduct('a', name: 'Paracetamol', quantity: 48, minStock: 5),
+  sellingProduct('b', name: 'Paraffin', quantity: 3, minStock: 5),
+  sellingProduct('c', name: 'Amoxicillin', quantity: 0, minStock: 5),
+  sellingProduct('d', name: 'Plaster', quantity: 2, minStock: 10),
+];
+
+List<String> _names(ProductsState state) => [for (final p in state.items) p.name];
+
+void main() {
+  group('ProductsViewModel', () {
+    test('counts each stock level over what the search finds', () async {
+      final vm = ProductsViewModel(productRepo: _Catalogue(_catalogue));
+
+      await vm.searchProduct('', false);
+      expect(vm.state.value.counts, (all: 4, low: 2, out: 1));
+
+      await vm.searchProduct('para', false);
+      expect(vm.state.value.counts, (all: 2, low: 1, out: 0));
+    });
+
+    test('a stock filter narrows the list, together with the search',
+        () async {
+      final vm = ProductsViewModel(productRepo: _Catalogue(_catalogue));
+      await vm.searchProduct('', false);
+
+      vm.selectStockFilter(ProductStockFilter.low);
+      expect(_names(vm.state.value), ['Paraffin', 'Plaster']);
+      expect(vm.state.value.stockFilter, ProductStockFilter.low);
+
+      await vm.searchProduct('para', false);
+      expect(_names(vm.state.value), ['Paraffin']);
+      expect(vm.state.value.counts.all, 2, reason: 'counts ignore the pill');
+
+      vm.selectStockFilter(ProductStockFilter.out);
+      await vm.searchProduct('', false);
+      expect(_names(vm.state.value), ['Amoxicillin']);
+
+      vm.selectStockFilter(ProductStockFilter.all);
+      expect(_names(vm.state.value), hasLength(4));
+    });
+  });
+
+  group('ProductsWidget', () {
+    setUpAll(loadAppFonts);
+    tearDown(() async => sl.reset());
+
+    Future<void> pump(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      sl.registerFactory(
+          () => ProductsViewModel(productRepo: _Catalogue(_catalogue)));
+      await tester.pumpWidget(MaterialApp(
+        theme: CustomTheme.mainTheme,
+        localizationsDelegates: const [thaiLanguages],
+        home: Scaffold(
+          body: ProductsWidget(
+              onSelected: (_) {}, onMenu: () {}, onAdd: () {}),
+        ),
+      ));
+      await tester.pump();
+    }
+
+    testWidgets('the pills say how many each holds; ใกล้หมด is in the '
+        'warning tone', (tester) async {
+      await pump(tester);
+
+      final pills = tester.widget<FilterPills<ProductStockFilter>>(
+          find.byType(FilterPills<ProductStockFilter>));
+      expect([for (final p in pills.items) p.text],
+          ['ทั้งหมด 4', 'ใกล้หมด 2', 'หมด 1']);
+      expect(pills.items[1].tone, AppTagTone.warning);
+      expect(pills.selected, ProductStockFilter.all);
+    });
+
+    testWidgets('a pill narrows the rows', (tester) async {
+      await pump(tester);
+
+      await tester.tap(find.text('หมด 1'));
+      await tester.pump();
+
+      expect(find.byType(ProductListRow), findsOneWidget);
+      expect(find.text('Amoxicillin'), findsOneWidget);
+    });
+
+    testWidgets('a row names its category with a tag', (tester) async {
+      await pump(tester);
+
+      final row = find.ancestor(
+          of: find.text('Paracetamol'), matching: find.byType(ProductListRow));
+      final tag = tester.widget<AppTag>(
+          find.descendant(of: row, matching: find.byType(AppTag)));
+      expect(tag.label, 'สินค้าอื่นๆ');
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
