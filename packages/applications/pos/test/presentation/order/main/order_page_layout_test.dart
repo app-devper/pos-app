@@ -22,8 +22,10 @@ import 'order_view_model_test.dart' as bills;
 Future<void> _open(WidgetTester tester, Size size) async {
   useViewSize(tester, size);
   sl.registerFactory(() => OrderViewModel(
-        orderRepo: bills.FakeOrderRepository(
-            orders: [bills.order('1', 'Cash'), bills.order('2', 'Cash')]),
+        orderRepo: bills.FakeOrderRepository(orders: [
+          bills.order('1', 'Cash', total: 5),
+          bills.order('2', 'Cash', total: 1234567),
+        ]),
         getRoleUseCase:
             GetRoleUseCase(bills.FakeLoginRepository(role: 'ADMIN')),
       ));
@@ -64,6 +66,20 @@ void main() {
         tester.getRect(find.text('ยอดเงิน')).bottom,
         lessThanOrEqualTo(
             tester.getRect(find.byType(OrderListTile).first).top));
+  });
+
+  testWidgets('the headings sit over their columns, whatever the amounts',
+      (tester) async {
+    await _open(tester, desktopSize);
+
+    final heading = tester.getRect(find.text('เวลา · ลูกค้า')).left;
+    for (final tile in find.byType(OrderListTile).evaluate()) {
+      final time = find.descendant(
+          of: find.byWidget(tile.widget),
+          matching: find.byWidgetPredicate(
+              (w) => w is Text && (w.data ?? '').contains('ลูกค้า')));
+      expect(tester.getRect(time.first).left, closeTo(heading, 1));
+    }
   });
 
   testWidgets('a phone has no column headings', (tester) async {

@@ -41,6 +41,10 @@ class OrderListTile extends StatelessWidget {
   static const double _wideFrom = 720;
   static const double _indexWidth = 40;
 
+  /// The wide row's amount column: fixed, so the columns before it (and
+  /// their headings) line up whatever each bill's total.
+  static const double _amountWidth = 140;
+
   /// A bill number is short; time and customer, cost and profit get more.
   static const int _codeFlex = 2;
   static const int _detailFlex = 3;
@@ -152,7 +156,14 @@ class OrderListTile extends StatelessWidget {
                         style: secondary),
                   ),
                 const SizedBox(width: 16),
-                _amount(context),
+                SizedBox(
+                  width: _amountWidth,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown, child: _amount(context)),
+                  ),
+                ),
               ],
             ),
           ),
@@ -209,7 +220,10 @@ class OrderListHeading extends StatelessWidget {
                     flex: OrderListTile._detailFlex,
                     child: heading(strings.billColumnCost)),
               const SizedBox(width: 16),
-              heading(strings.billColumnAmount, align: TextAlign.end),
+              SizedBox(
+                width: OrderListTile._amountWidth,
+                child: heading(strings.billColumnAmount, align: TextAlign.end),
+              ),
             ],
           ),
         );

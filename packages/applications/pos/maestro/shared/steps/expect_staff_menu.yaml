@@ -17,6 +17,9 @@ appId: app.devper.pos
 - assertNotVisible: "ต้นทุน ฿.*"
 - assertNotVisible: ".*ต้นทุน: .*"
 - assertVisible: "ขายสินค้า"
-- assertVisible: "รายการขาย"
+# The page's title reads รายการขาย too: the tab is the second of the two.
+- assertVisible:
+    text: "รายการขาย"
+    index: 1
 - assertNotVisible: "สินค้า"
 - assertNotVisible: "จัดการ"
