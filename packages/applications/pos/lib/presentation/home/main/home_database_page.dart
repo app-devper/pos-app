@@ -2,86 +2,140 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/widgets/app_card.dart';
 import 'package:um/presentation/constants.dart';
 
 // Project imports:
 import 'package:pos/localizations/language/languages.dart';
 import 'package:pos/presentation/constants.dart';
 
-/// The "จัดการ" landing page. Each tile pushes its page on top of this one,
-/// so Back (the arrow, Android's button, the browser's) returns here.
+/// One card of the จัดการ hub.
+@immutable
+class ManageEntry {
+  final IconData icon;
+  final String title;
+  final String line;
+  final String route;
+
+  const ManageEntry({
+    required this.icon,
+    required this.title,
+    required this.line,
+    required this.route,
+  });
+}
+
+/// The "จัดการ" landing page: a card for each list it holds. Each card
+/// pushes its page on top of this one, so Back (the arrow, Android's
+/// button, the browser's) returns here.
 class HomeDatabasePage extends StatelessWidget {
+  /// From this width the cards sit four to a row; below it, two.
+  static const double _wideFrom = 720;
+  static const int _wideColumns = 4;
+  static const int _narrowColumns = 2;
+  static const double _gap = 12;
+  static const double _cardHeight = 132;
+
   const HomeDatabasePage({super.key});
+
+  static List<ManageEntry> entries(Languages strings) => [
+        ManageEntry(
+          icon: Icons.store_outlined,
+          title: strings.manageStore,
+          line: strings.manageStoreLine,
+          route: supplierRoute,
+        ),
+        ManageEntry(
+          icon: Icons.person_outline,
+          title: strings.manageCustomers,
+          line: strings.manageCustomersLine,
+          route: customersRoute,
+        ),
+        ManageEntry(
+          icon: Icons.account_box_outlined,
+          title: strings.manageUsers,
+          line: strings.manageUsersLine,
+          route: routeUsers,
+        ),
+        ManageEntry(
+          icon: Icons.receipt_long_outlined,
+          title: strings.manageReceipts,
+          line: strings.manageReceiptsLine,
+          route: receivesRoute,
+        ),
+        ManageEntry(
+          icon: Icons.fact_check_outlined,
+          title: strings.manageStockCounts,
+          line: strings.manageStockCountsLine,
+          route: stockCountsRoute,
+        ),
+      ];
 
   @override
   Widget build(BuildContext context) {
-    final strings = Languages.of(context);
-    return Column(
-      children: [
-        _buildMenuItem(
-          icon: Icons.store,
-          title: strings.manageStore,
-          onTap: () {
-            _nextToStoreInfo(context);
-          },
+    final items = entries(Languages.of(context));
+    return LayoutBuilder(builder: (context, constraints) {
+      final columns = constraints.maxWidth >= _wideFrom
+          ? _wideColumns
+          : _narrowColumns;
+      return GridView.builder(
+        padding: const EdgeInsets.all(16),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          mainAxisSpacing: _gap,
+          crossAxisSpacing: _gap,
+          mainAxisExtent:
+              MediaQuery.textScalerOf(context).scale(_cardHeight),
         ),
-        _buildMenuItem(
-          icon: Icons.person,
-          title: strings.manageCustomers,
-          onTap: () {
-            Navigator.pushNamed(context, customersRoute);
-          },
+        itemCount: items.length,
+        itemBuilder: (context, i) => _ManageCard(entry: items[i]),
+      );
+    });
+  }
+}
+
+class _ManageCard extends StatelessWidget {
+  final ManageEntry entry;
+
+  const _ManageCard({required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    void open() => Navigator.pushNamed(context, entry.route);
+    // One button named by its title alone, as it was as a tile: Android and
+    // the web join a hint to the name, and the end-to-end flows find the
+    // card by its title exactly. The line is for the eye.
+    return Semantics(
+      container: true,
+      button: true,
+      label: entry.title,
+      onTap: open,
+      excludeSemantics: true,
+      child: AppCard(
+        onTap: open,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(entry.icon, size: 24, color: colors.textPrimary),
+            const SizedBox(height: 12),
+            Text(
+              entry.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              entry.line,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13, color: colors.textSecondary),
+            ),
+          ],
         ),
-        _buildMenuItem(
-          icon: Icons.account_box,
-          title: strings.manageUsers,
-          onTap: () {
-            _nextToUserManagement(context);
-          },
-        ),
-        _buildMenuItem(
-          icon: Icons.receipt_long,
-          title: strings.manageReceipts,
-          onTap: () {
-            Navigator.pushNamed(context, receivesRoute);
-          },
-        ),
-        _buildMenuItem(
-          icon: Icons.fact_check,
-          title: strings.manageStockCounts,
-          onTap: () {
-            _nextToStockCounts(context);
-          },
-        ),
-      ],
+      ),
     );
-  }
-
-  Column _buildMenuItem(
-      {required IconData icon,
-      required String title,
-      required Null Function() onTap}) {
-    return Column(
-      children: [
-        ListTile(
-          leading: Icon(icon),
-          title: Text(title, style: const TextStyle(fontSize: 20)),
-          onTap: onTap,
-        ),
-        const Divider(height: 1),
-      ],
-    );
-  }
-
-  void _nextToUserManagement(BuildContext context) {
-    Navigator.pushNamed(context, routeUsers);
-  }
-
-  void _nextToStoreInfo(BuildContext context) {
-    Navigator.pushNamed(context, supplierRoute);
-  }
-
-  void _nextToStockCounts(BuildContext context) {
-    Navigator.pushNamed(context, stockCountsRoute);
   }
 }

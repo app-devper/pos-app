@@ -470,4 +470,25 @@ class LanguageTh extends Languages {
 
   @override
   String get manageStockCounts => "นับสต็อก";
+
+  @override
+  String get manageStoreLine => "รายชื่อร้านค้าและผู้จำหน่าย";
+
+  @override
+  String get manageCustomersLine => "รายชื่อและข้อมูลลูกค้า";
+
+  @override
+  String get manageUsersLine => "บัญชีพนักงานและสิทธิ์";
+
+  @override
+  String get manageReceiptsLine => "รับสินค้าเข้าสต็อก";
+
+  @override
+  String get manageStockCountsLine => "ตรวจนับสต็อกจริง";
+
+  @override
+  String get receiptDraft => "ร่าง";
+
+  @override
+  String get receiptImported => "นำเข้าแล้ว";
 }

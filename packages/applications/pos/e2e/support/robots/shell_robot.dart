@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:design_system/widgets/app_card.dart';
 import 'package:design_system/widgets/app_shell_tabs.dart';
 import 'package:design_system/widgets/filter_pills.dart';
 import 'package:design_system/widgets/title_bar.dart';
@@ -82,7 +83,7 @@ class ShellRobot {
 
   /// Taps a "จัดการ" tile; the caller waits for the screen it opens.
   Future<void> openManageTile(String label) async {
-    await tester.tap(find.widgetWithText(ListTile, label).hitTestable());
+    await tester.tap(find.widgetWithText(AppCard, label).hitTestable());
     await tester.pump();
   }
 

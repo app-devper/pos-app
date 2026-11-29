@@ -454,4 +454,25 @@ class LanguageEn extends Languages {
 
   @override
   String get manageStockCounts => "Stock counts";
+
+  @override
+  String get manageStoreLine => "Shops and suppliers";
+
+  @override
+  String get manageCustomersLine => "Customer list and details";
+
+  @override
+  String get manageUsersLine => "Staff accounts and roles";
+
+  @override
+  String get manageReceiptsLine => "Goods into stock";
+
+  @override
+  String get manageStockCountsLine => "Count what is on the shelf";
+
+  @override
+  String get receiptDraft => "Draft";
+
+  @override
+  String get receiptImported => "Imported";
 }

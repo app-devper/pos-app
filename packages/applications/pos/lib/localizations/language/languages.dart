@@ -344,4 +344,20 @@ abstract class Languages {
   String get manageReceipts;
 
   String get manageStockCounts;
+
+  /// The จัดการ cards' lines: what each one holds.
+  String get manageStoreLine;
+
+  String get manageCustomersLine;
+
+  String get manageUsersLine;
+
+  String get manageReceiptsLine;
+
+  String get manageStockCountsLine;
+
+  /// A receipt's state on the receipts list.
+  String get receiptDraft;
+
+  String get receiptImported;
 }
