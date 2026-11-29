@@ -77,6 +77,14 @@ grep -qi "name=\"ic_launcher_background\">$BRAND<" "$RES/values/ic_launcher_back
   || fail "values/ic_launcher_background.xml does not set ic_launcher_background to ${BRAND:-the brand colour}"
 grep -qi "\"theme_color\": \"$BRAND\"" "$APP/web/manifest.json" || fail "manifest theme_color is not ${BRAND:-the brand colour}"
 
+# the sign-in screen's logo is the app's own mark, not Flutter's: 256 px, its
+# corners clear, and not the template's logo (whose bytes hash to this)
+TEMPLATE_LOGO_MD5=63a4d93e361001e82e82e4dd51e09359
+LOGO="$APP/assets/images/logo.png"
+expect_px "$LOGO" 256
+expect_clear_corner "$LOGO"
+[ "$(md5 -q "$LOGO" 2>/dev/null)" != "$TEMPLATE_LOGO_MD5" ] || fail "assets/images/logo.png is still the Flutter template logo"
+
 # the Flutter template icon is gone (its 512 px web icon is this exact size)
 TEMPLATE_512_BYTES=8252
 [ "$(wc -c < "$APP/web/icons/Icon-512.png" | tr -d ' ')" != "$TEMPLATE_512_BYTES" ] || fail "web/icons/Icon-512.png is still the Flutter template icon"
