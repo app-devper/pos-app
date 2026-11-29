@@ -103,17 +103,18 @@ class _ManageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    // One button named by its title (as the end-to-end flows find it), its
-    // line read as the hint.
+    void open() => Navigator.pushNamed(context, entry.route);
+    // One button named by its title alone, as it was as a tile: Android and
+    // the web join a hint to the name, and the end-to-end flows find the
+    // card by its title exactly. The line is for the eye.
     return Semantics(
       container: true,
       button: true,
       label: entry.title,
-      hint: entry.line,
-      onTap: () => Navigator.pushNamed(context, entry.route),
+      onTap: open,
       excludeSemantics: true,
       child: AppCard(
-        onTap: () => Navigator.pushNamed(context, entry.route),
+        onTap: open,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

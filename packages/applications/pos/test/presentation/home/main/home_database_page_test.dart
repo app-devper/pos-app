@@ -98,17 +98,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a card is one button named by its title, its line a hint',
+  testWidgets('a card is one button named by its title alone',
       (tester) async {
     await openAt(tester, const Size(390, 844));
     final card = find.ancestor(
         of: find.text('จัดการลูกค้า'), matching: find.byType(AppCard));
 
     final node = tester.getSemantics(card);
-    // Named by its title alone, as the end-to-end flows find it; the line
-    // is its hint.
+    // Named by its title alone, with no hint: Android and the web join a
+    // hint to the name, and the end-to-end flows find the card by its
+    // title exactly.
     expect(node.label, 'จัดการลูกค้า');
-    expect(node.hint, 'รายชื่อและข้อมูลลูกค้า');
+    expect(node.hint, isEmpty);
     expect(node.flagsCollection.isButton, isTrue);
   });
 
