@@ -50,9 +50,14 @@ class ProductSearch extends StatefulWidget {
 }
 
 class _ProductSearchState extends State<ProductSearch> {
-  /// A panel narrower than this is a phone's: two compact cards per row,
-  /// pills on one scrolling row, and no figures.
-  static const double _compactBelow = 600;
+  /// A panel narrower than this (a phone's, a tablet's held upright) gets
+  /// two compact cards per row, pills on one scrolling row, and no figures.
+  static const double _compactBelow = 520;
+
+  /// A window narrower than this is a phone's: its search field never takes
+  /// the cursor by itself, since its soft keyboard would cover the products
+  /// and the tabs. Wider ones are tills with a scanner.
+  static const double _phoneBelow = 600;
   static const double _cardWidth = 230;
   static const int _compactColumns = 2;
   static const double _gap = 12;
@@ -87,15 +92,13 @@ class _ProductSearchState extends State<ProductSearch> {
     _refocusSearch();
   }
 
-  /// Set by the layout: a phone's panel, where the search field never takes
-  /// the focus by itself (its soft keyboard would cover the products and
-  /// the tabs).
-  bool _compact = false;
+  /// Set by the layout: whether the window is a phone's ([_phoneBelow]).
+  bool _phone = false;
 
   /// Puts the cursor back in the search field, ready for the next scan, on
   /// a screen with a scanner or a keyboard of its own.
   void _refocusSearch() {
-    if (!_compact) _serialNumberNode.requestFocus();
+    if (!_phone) _serialNumberNode.requestFocus();
   }
 
   @override
@@ -107,7 +110,8 @@ class _ProductSearchState extends State<ProductSearch> {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final compact = constraints.maxWidth < _compactBelow;
-        _compact = compact;
+        final phone = MediaQuery.sizeOf(context).width < _phoneBelow;
+        _phone = phone;
         final columns = compact
             ? _compactColumns
             : (constraints.maxWidth ~/ _cardWidth).clamp(1, 12);
@@ -116,7 +120,7 @@ class _ProductSearchState extends State<ProductSearch> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: _buildSearchField(context, autofocus: !compact),
+              child: _buildSearchField(context, autofocus: !phone),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
