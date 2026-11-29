@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:design_system/widgets/title_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Project imports:
@@ -22,7 +23,8 @@ const _searchHint = 'ค้นหาเลขที่ใบรับสิน�
 const _supplierField = 'ร้านขายสินค้า';
 const _itemDialogTitle = 'เพิ่มรายการรับสินค้า';
 
-/// The add-supplier form has no validation; pos-api takes any address.
+/// The add-supplier form needs a name and an address; pos-api takes any
+/// address.
 const _supplierAddress = 'E2E';
 
 final _list = find.byType(ReceivesWidget);
@@ -149,19 +151,23 @@ class ReceiveRobot {
     ];
   }
 
-  /// The picker's add button, the add-supplier form, and back; the receipt
-  /// page reloads its suppliers on return.
+  /// The picker's add button, the add-supplier form (a TitleBar page: ยืนยัน
+  /// at the right, ปิด at the left), and back; the receipt page reloads its
+  /// suppliers on return.
   Future<void> _addSupplier(String name) async {
     await tester.tap(find.byKey(const Key('supplier')).hitTestable());
     await tester.pump();
-    final page = shell.appBarTitle('เพิ่มร้านค้า');
+    final page = find
+        .descendant(
+            of: find.byType(TitleBar), matching: find.text('เพิ่มร้านค้า'))
+        .hitTestable();
     await pumpUntilFound(tester, page);
-    await form.enter('Name*', name);
-    await form.enter('Address*', _supplierAddress);
-    await tester.tap(find.byKey(const Key('add')).hitTestable());
-    await tester.pump();
+    await form.enter('ชื่อผู้ขาย*', name);
+    await form.enter('ที่อยู่*', _supplierAddress);
+    await shell.tapTitleBarAction('ยืนยัน');
     await shell.expectSnackbar('เพิ่ม $name สำเร็จ');
-    await _back(page);
+    await shell.closeDialog();
+    await pumpUntilGone(tester, page);
     await pumpUntil(tester, () => _supplierOptions().contains(name),
         'the supplier picker to offer $name');
   }
