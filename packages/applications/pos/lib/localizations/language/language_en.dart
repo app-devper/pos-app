@@ -192,6 +192,9 @@ class LanguageEn extends Languages {
   String allowOversell(String name) => "Allow selling $name beyond stock";
 
   @override
+  String get oversellShort => "Oversell";
+
+  @override
   String oversellAllowed(String name) => "Selling $name beyond stock allowed";
 
   @override

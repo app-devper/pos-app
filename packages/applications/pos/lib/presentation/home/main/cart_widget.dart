@@ -2,6 +2,7 @@
 import 'package:design_system/theme/color.dart';
 import 'package:flutter/material.dart';
 import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/theme/radius.dart';
 
 // Package imports:
 import 'package:common/core/ext/number_ext.dart';
@@ -211,11 +212,12 @@ class CartOrderItem extends StatelessWidget {
     return tile;
   }
 
-  /// The width of the quantity controls and the price, side by side.
-  static const _controlsWidth = 288.0;
+  /// The width of the quantity controls (with the labelled oversell pill)
+  /// and the price, side by side.
+  static const _controlsWidth = 360.0;
 
   /// The narrowest line that keeps the controls beside the name: the
-  /// controls, the tile's 40 px of padding and 112 px for the name (440 px;
+  /// controls, the tile's 40 px of padding and 112 px for the name (512 px;
   /// every cart the app builds today, 309-400 px, is narrower).
   static const _wideMinWidth = _controlsWidth + 40 + 112;
 
@@ -261,34 +263,61 @@ class CartOrderItem extends StatelessWidget {
     );
   }
 
-  /// The line's oversell switch, one less, its quantity and one more.
+  /// The line's oversell switch (a pill that says what it is), one less,
+  /// its quantity and one more.
   List<Widget> _controls(BuildContext context) => [
-        SizedBox(
-          width: 36,
-          height: 36,
-          child: Tooltip(
-            message: allowOversell
-                ? Languages.of(context).oversellAllowed(_line)
-                : Languages.of(context).allowOversell(_line),
-            child: InkResponse(
-              onTap: () {
-                onToggleOversell.call();
-              },
-              child: Ink(
-                decoration: ShapeDecoration(
-                  color: allowOversell
-                      ? CustomColor.warning.withValues(alpha: 0.1)
-                      : AppColors.of(context).surfaceSunken,
-                  shape: CircleBorder(),
-                ),
-                child: Icon(
-                  allowOversell
-                      ? Icons.check_box
-                      : Icons.check_box_outline_blank,
-                  color: allowOversell
-                      ? CustomColor.warning
-                      : AppColors.of(context).textSecondary,
-                  size: 18,
+        // The label gives way first, to an ellipsis, at a large text size.
+        Flexible(
+          child: SizedBox(
+            height: 36,
+            child: Tooltip(
+              message: allowOversell
+                  ? Languages.of(context).oversellAllowed(_line)
+                  : Languages.of(context).allowOversell(_line),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: () {
+                  onToggleOversell.call();
+                },
+                child: Ink(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: ShapeDecoration(
+                    color: allowOversell
+                        ? CustomColor.warning.withValues(alpha: 0.1)
+                        : AppColors.of(context).surfaceSunken,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        allowOversell
+                            ? Icons.check_box
+                            : Icons.check_box_outline_blank,
+                        color: allowOversell
+                            ? CustomColor.warning
+                            : AppColors.of(context).textSecondary,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 4),
+                      // The tooltip names the switch; this is its short face.
+                      Flexible(
+                        child: ExcludeSemantics(
+                          child: Text(
+                            Languages.of(context).oversellShort,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: allowOversell
+                                  ? CustomColor.warning
+                                  : AppColors.of(context).textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -305,39 +334,48 @@ class CartOrderItem extends StatelessWidget {
                 onRemove.call();
               },
               child: Ink(
+                // Neutral, as one more is: red read as delete.
                 decoration: ShapeDecoration(
-                  color: CustomColor.error.withValues(alpha: 0.1),
+                  color: AppColors.of(context).surfaceSunken,
                   shape: const CircleBorder(),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.remove,
-                  color: CustomColor.error,
+                  color: AppColors.of(context).textPrimary,
                   size: 20,
                 ),
               ),
             ),
           ),
         ),
-        InkWell(
-          onTap: () {
-            onEdit.call();
-          },
-          child: Container(
-            width: 50,
-            height: 36,
-            alignment: Alignment.center,
-            child: Text(
-              '${quantity}x',
-              // Starts with the visible "2x", then says what the button
-              // does, to which line.
-              semanticsLabel:
-                  '${quantity}x ${Languages.of(context).changeQuantity(_line)}',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                decoration: TextDecoration.underline,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.tag),
+            onTap: () {
+              onEdit.call();
+            },
+            // An outlined chip: it reads as something to tap and edit.
+            child: Container(
+              width: 50,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.of(context).border),
+                borderRadius: BorderRadius.circular(AppRadius.tag),
+              ),
+              child: Text(
+                '${quantity}x',
+                // Starts with the visible "2x", then says what the button
+                // does, to which line.
+                semanticsLabel:
+                    '${quantity}x ${Languages.of(context).changeQuantity(_line)}',
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),

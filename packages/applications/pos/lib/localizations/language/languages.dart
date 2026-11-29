@@ -138,6 +138,9 @@ abstract class Languages {
 
   String allowOversell(String name);
 
+  /// The oversell switch's own short, visible label.
+  String get oversellShort;
+
   String oversellAllowed(String name);
 
   String editLot(String lot);

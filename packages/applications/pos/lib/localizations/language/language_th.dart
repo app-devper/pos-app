@@ -196,6 +196,9 @@ class LanguageTh extends Languages {
   String allowOversell(String name) => "อนุญาตขายเกินสต็อก $name";
 
   @override
+  String get oversellShort => "ขายเกินสต็อก";
+
+  @override
   String oversellAllowed(String name) => "อนุญาตขายเกินสต็อกแล้ว $name";
 
   @override
