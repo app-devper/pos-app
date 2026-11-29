@@ -79,10 +79,10 @@ class ProductSearchViewModel {
       final products = await productRepo.getLocalProducts();
       if (id <= _appliedId) return;
       _appliedId = id;
-      _products = List<ProductUnitItem>.unmodifiable([
+      _products = List<ProductUnitItem>.unmodifiable(_inStockFirst([
         for (final item in products)
           if (item.status == productStatusActive) ...item.toProductItems(),
-      ]);
+      ]));
       _categories.value = _categoriesOf(_products);
       if (!_categories.value.contains(_selectedCategory.value)) {
         _selectedCategory.value = null;
@@ -120,6 +120,15 @@ class ProductSearchViewModel {
           item,
     ];
   }
+
+  /// [items] with what can be sold first: the ones with stock, then the
+  /// sold-out ones, each in the order they came.
+  static List<ProductUnitItem> _inStockFirst(List<ProductUnitItem> items) => [
+        for (final item in items)
+          if (item.getQuantity() > 0) item,
+        for (final item in items)
+          if (item.getQuantity() <= 0) item,
+      ];
 
   /// The category [item] reads as: codes that differ only in case, and
   /// every code the app does not know, are one category.
