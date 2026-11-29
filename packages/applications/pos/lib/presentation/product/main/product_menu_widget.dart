@@ -1,14 +1,14 @@
 // Flutter imports:
 import 'package:flutter/material.dart';
 
+/// The product list's other commands: export, and import from CSV. Adding a
+/// product is the list's own button.
 class ProductMenuWidget extends StatelessWidget {
-  final Function() onAdd;
   final Function() onExport;
   final Function()? onImportCsv;
 
   const ProductMenuWidget({
     super.key,
-    required this.onAdd,
     required this.onExport,
     this.onImportCsv,
   });
@@ -17,13 +17,6 @@ class ProductMenuWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _buildMenuItem(
-          icon: Icons.add,
-          title: 'เพิ่มสินค้า',
-          onTap: () {
-            onAdd();
-          },
-        ),
         _buildMenuItem(
           icon: Icons.download,
           title: 'ส่งออกสินค้า',

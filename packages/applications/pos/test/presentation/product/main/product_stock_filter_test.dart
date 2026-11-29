@@ -206,5 +206,46 @@ void main() {
 
       expect(find.byType(AppTag), findsNothing);
     });
+
+    // Adding a product is the list's main action: a visible button on every
+    // screen size, not a row of a menu.
+    for (final width in [390.0, 320.0]) {
+      testWidgets('a filled add button sits beside the search at $width px',
+          (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        var added = 0;
+        sl.registerFactory(
+            () => ProductsViewModel(productRepo: _Catalogue(_catalogue)));
+        await tester.pumpWidget(MaterialApp(
+          theme: CustomTheme.mainTheme,
+          localizationsDelegates: const [thaiLanguages],
+          home: Scaffold(
+            body: ProductsWidget(
+                onSelected: (_) {}, onMenu: () {}, onAdd: () => added++),
+          ),
+        ));
+        await tester.pump();
+
+        final button = find.byTooltip('เพิ่มสินค้า');
+        expect(button, findsOneWidget);
+        expect(
+            find.ancestor(of: button, matching: find.byType(IconButton)),
+            findsOneWidget);
+        final style = tester
+            .widget<IconButton>(find.ancestor(
+                of: button, matching: find.byType(IconButton)))
+            .style;
+        expect(style?.backgroundColor?.resolve({}), AppColors.light.primaryFill);
+        final search = tester.getRect(find.byType(TextField));
+        expect((tester.getCenter(button).dy - search.center.dy).abs(),
+            lessThan(8));
+
+        await tester.tap(button);
+        expect(added, 1);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

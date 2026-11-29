@@ -165,14 +165,11 @@ class _ProductsPageState extends State<ProductsPage> {
           },
         );
       } else {
-        // The menu keeps its add, export and import; under it the pane says
+        // The menu keeps export and import; under it the pane says
         // what choosing a product does.
         return Column(
           children: [
             ProductMenuWidget(
-              onAdd: () {
-                _show(AddPage());
-              },
               onExport: () {
                 _viewModel.exportProducts();
               },
@@ -261,10 +258,6 @@ class _ProductsPageState extends State<ProductsPage> {
           const Divider(height: 1),
           Expanded(
               child: ProductMenuWidget(
-            onAdd: () {
-              Navigator.pop(context);
-              _show(AddPage());
-            },
             onExport: () {
               Navigator.pop(context);
               _viewModel.exportProducts();

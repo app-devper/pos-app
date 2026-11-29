@@ -281,8 +281,7 @@ void main() {
     expect(handled, isFalse);
   });
 
-  testWidgets(
-      'system Back with the account menu open closes only the menu',
+  testWidgets('system Back with the account menu open closes only the menu',
       (tester) async {
     // Arrange
     await _openApp(tester);
@@ -460,9 +459,9 @@ void main() {
     expect(find.text('RC-1'), findsNothing);
   });
 
-  for (final (section, tile) in [
-    ('สินค้า', null),
-    ('จัดการ', 'ใบรับสินค้า'),
+  for (final (section, tile, command) in [
+    ('สินค้า', null, 'ส่งออกสินค้า'),
+    ('จัดการ', 'ใบรับสินค้า', 'เพิ่มใบรับสินค้า'),
   ]) {
     testWidgets(
         'the ${tile ?? section} list on a phone shows one menu at most: '
@@ -483,7 +482,7 @@ void main() {
       await _settle(tester);
 
       // Assert
-      expect(find.textContaining('เพิ่ม').hitTestable(), findsWidgets);
+      expect(find.text(command).hitTestable(), findsOneWidget);
     });
   }
 

@@ -20,12 +20,7 @@ env:
 - extendedWaitUntil:
     visible: "${PRODUCT_NAME}.*"
     timeout: 15000
-# The narrow layout keeps the add entry in the list's menu.
-- runFlow:
-    when:
-      true: ${LAYOUT == 'narrow'}
-    commands:
-      - tapOn: "คำสั่งเพิ่มเติม"
+# The add button sits beside the list's search on every layout.
 - tapOn: "เพิ่มสินค้า"
 # The form fills in its category once the categories have loaded, and
 # what was typed before that is lost: wait for it.

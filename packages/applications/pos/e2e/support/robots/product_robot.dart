@@ -33,7 +33,9 @@ const _stockTimeout = Duration(seconds: 20);
 final _list = find.byType(ProductsWidget);
 final _detail = find.byType(ProductDetailWidget);
 final _adjustDialog = find.byType(StockAdjustmentWidget);
-final _menu = find.widgetWithText(ListTile, _addMenuItem).hitTestable();
+
+/// The add button beside the list's search, on every layout.
+final _addButton = find.byTooltip(_addMenuItem).hitTestable();
 
 /// What the add form is filled in with.
 class NewProduct {
@@ -66,7 +68,7 @@ class ProductRobot {
   /// loaded without an error.
   Future<void> openList() async {
     await shell.openProducts();
-    await shell.expectScreenWithoutError(_menu);
+    await shell.expectScreenWithoutError(_addButton);
     await pumpUntilGone(tester,
         find.descendant(of: _list, matching: find.byType(ProgressIndicator)));
     expect(find.text('ลองอีกครั้ง'), findsNothing,
@@ -165,7 +167,7 @@ class ProductRobot {
       .isNotEmpty;
 
   Future<void> openAddForm() async {
-    await tester.tap(_menu);
+    await tester.tap(_addButton);
     await tester.pump();
     await pumpUntilFound(tester, form.field('ชื่อสินค้า'));
   }
@@ -187,8 +189,8 @@ class ProductRobot {
     await tester.pump();
   }
 
-  /// Waits for the menu to come back, as it does once the product is saved.
-  Future<void> awaitAdded() => form.awaitOutcome(_menu);
+  /// Waits for the list's add button to come back, as it does once the product is saved.
+  Future<void> awaitAdded() => form.awaitOutcome(_addButton);
 
   Future<void> add(NewProduct product) async {
     await openAddForm();
@@ -317,7 +319,7 @@ class ProductRobot {
     await _askToDelete('สต็อกของสินค้านี้ในสาขาอื่น (ถ้ามี) จะถูกปรับเป็น 0 '
         'ต้องการลบสินค้าใช่หรือไม่?');
     await shell.confirm();
-    await form.awaitOutcome(_menu);
+    await form.awaitOutcome(_addButton);
   }
 
   /// From the detail: 'แก้ไข' → 'ลบสินค้า', expects the question [question],
