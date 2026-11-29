@@ -70,6 +70,26 @@ void main() {
       });
     }
 
+    testWidgets(
+        'the amount due is the largest figure, and no change reads ฿0.00 '
+        '($size)', (tester) async {
+      await _open(tester, size);
+
+      Finder inBox(String title, String figure) => find.descendant(
+          of: find
+              .ancestor(of: find.text(title), matching: find.byType(Container))
+              .first,
+          matching: find.text(figure));
+      double sizeOf(Finder text) => tester.widget<Text>(text).style!.fontSize!;
+
+      final due = inBox('ยอดที่ต้องชำระ', '฿50.00');
+      final received = inBox('ยอดรับเงินรวม', '฿50.00');
+      expect(due, findsOneWidget);
+      expect(received, findsOneWidget);
+      expect(sizeOf(due), greaterThan(sizeOf(received)));
+      expect(inBox('เงินทอน', '฿0.00'), findsOneWidget);
+    });
+
     testWidgets('the amount boxes and the pay button take the card radius '
         '($size)', (tester) async {
       await _open(tester, size);

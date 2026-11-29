@@ -154,12 +154,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
             Expanded(
               child: _buildAmountBox(Languages.of(context).amountDue,
                   "฿${formatDouble(widget.amount)}",
-                  tight: tight),
+                  tight: tight, emphasised: true),
             ),
             const SizedBox(width: 16),
             Expanded(
               child: _buildAmountBox(Languages.of(context).change,
-                  _change > 0 ? "฿${formatDouble(_change)}" : "",
+                  "฿${formatDouble(_change > 0 ? _change : 0)}",
                   tight: tight),
             ),
           ],
@@ -420,9 +420,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   static const _amountBoxHeight = 80.0;
 
-  /// A sunken box naming an amount: the amount due, or the change ([amount]
-  /// empty when there is none).
-  Widget _buildAmountBox(String title, String amount, {required bool tight}) {
+  /// A sunken box naming an amount: the amount due, or the change (฿0.00
+  /// when there is none). The amount due is [emphasised]: the largest
+  /// figure in the dialog, being what the customer is asked for.
+  Widget _buildAmountBox(String title, String amount,
+      {required bool tight, bool emphasised = false}) {
     return Container(
       // Roomy: at least 80 px; either way taller when a larger system text
       // size needs it.
@@ -445,7 +447,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             fit: BoxFit.scaleDown,
             child: Text(amount,
                 style: AppText.money(TextStyle(
-                    fontSize: tight ? 20 : 24,
+                    fontSize: emphasised ? (tight ? 26 : 32) : (tight ? 20 : 24),
                     color: AppColors.of(context).textPrimary,
                     fontWeight: FontWeight.bold))),
           ),
