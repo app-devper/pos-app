@@ -9,10 +9,12 @@ import 'home_view_model_test.dart' show FakeLoginRepository;
 
 class _FakeUserRepository implements UserRepository {
   final User? user;
+  var reads = 0;
   _FakeUserRepository(this.user);
 
   @override
   Future<User> getUserInfo() async {
+    reads = reads + 1;
     final found = user;
     if (found == null) throw Exception('offline');
     return found;
@@ -35,12 +37,13 @@ User _user({String? firstName, String? lastName}) => User(
       updatedDate: '',
     );
 
-HomeViewModel _viewModel(User? user) {
+HomeViewModel _viewModel(User? user, {_FakeUserRepository? profile}) {
   final login = FakeLoginRepository();
   return HomeViewModel(
     getRoleUseCase: GetRoleUseCase(login),
     logoutUseCase: LogoutUseCase(login),
-    getUserInfoUseCase: GetUserInfoUseCase(_FakeUserRepository(user)),
+    getUserInfoUseCase:
+        GetUserInfoUseCase(profile ?? _FakeUserRepository(user)),
   );
 }
 
@@ -50,7 +53,7 @@ void main() {
     final vm = _viewModel(_user(firstName: 'สมชาย', lastName: 'ใจดี'));
 
     // Act
-    await vm.prepareData();
+    await vm.loadAccountName();
 
     // Assert
     expect(vm.state.value.userName, 'สมชาย ใจดี');
@@ -62,24 +65,37 @@ void main() {
     final vm = _viewModel(_user(firstName: ' ', lastName: null));
 
     // Act
-    await vm.prepareData();
+    await vm.loadAccountName();
 
     // Assert
     expect(vm.state.value.userName, 'cashier1');
     vm.dispose();
   });
 
-  test('names no one when the profile cannot be read, and still reads the '
-      'role', () async {
+  test('names no one when the profile cannot be read', () async {
     // Arrange
     final vm = _viewModel(null);
+
+    // Act
+    await vm.loadAccountName();
+
+    // Assert
+    expect(vm.state.value.userName, isNull);
+    vm.dispose();
+  });
+
+  test('prepareData reads the role only, never the profile', () async {
+    // Arrange
+    final profile = _FakeUserRepository(_user(firstName: 'สมชาย'));
+    final vm = _viewModel(null, profile: profile);
 
     // Act
     await vm.prepareData();
 
     // Assert
-    expect(vm.state.value.userName, isNull);
     expect(vm.state.value.roleKnown, isTrue);
+    expect(vm.state.value.userName, isNull);
+    expect(profile.reads, 0);
     vm.dispose();
   });
 }

@@ -276,10 +276,7 @@ class AppShellAccountButton extends StatelessWidget {
       onSelected: (action) => action.onTap(),
       itemBuilder: (context) => [
         if (name case final name?) ...[
-          PopupMenuItem<AppShellAction>(
-            enabled: false,
-            child: _nameHeader(name, colors),
-          ),
+          _AccountNameHeader(child: _nameHeader(name, colors)),
           const PopupMenuDivider(),
         ],
         for (final action in actions)
@@ -355,6 +352,41 @@ class AppShellAccountButton extends StatelessWidget {
 /// An account action read as a plain button. Flutter web writes a
 /// menuitem's name as an aria-label only, which a find by text in the page
 /// (an end-to-end driver's) cannot read; a button's name it writes as text.
+/// The account menu's first line: who is signed in. Not an item, so it
+/// takes no tap and is read out as a heading, not a disabled button.
+class _AccountNameHeader extends PopupMenuEntry<AppShellAction> {
+  final Widget child;
+
+  const _AccountNameHeader({required this.child});
+
+  @override
+  double get height => kMinInteractiveDimension;
+
+  @override
+  bool represents(AppShellAction? value) => false;
+
+  @override
+  State<_AccountNameHeader> createState() => _AccountNameHeaderState();
+}
+
+class _AccountNameHeaderState extends State<_AccountNameHeader> {
+  @override
+  Widget build(BuildContext context) => Semantics(
+        header: true,
+        container: true,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: widget.height),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: widget.child,
+            ),
+          ),
+        ),
+      );
+}
+
 class _AccountMenuItem extends PopupMenuItem<AppShellAction> {
   const _AccountMenuItem({super.value, required super.child});
 

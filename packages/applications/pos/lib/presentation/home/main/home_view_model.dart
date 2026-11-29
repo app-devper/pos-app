@@ -38,13 +38,14 @@ class HomeViewModel {
 
   Stream<void> get loggedOut => _loggedOut.stream;
 
+  /// The role only: AdminOnly gates on it and wants no other writes.
   Future<void> prepareData() async {
-    await Future.wait([getRole(), _getUserName()]);
+    await getRole();
   }
 
-  /// A profile that cannot be read leaves the menu naming no one; the shell
-  /// still works.
-  Future<void> _getUserName() async {
+  /// Who is signed in, for the account menu. A profile that cannot be read
+  /// leaves the menu naming no one; the shell still works.
+  Future<void> loadAccountName() async {
     final useCase = getUserInfoUseCase;
     if (useCase == null) return;
     try {

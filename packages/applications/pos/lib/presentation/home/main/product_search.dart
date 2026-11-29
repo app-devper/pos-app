@@ -92,7 +92,8 @@ class _ProductSearchState extends State<ProductSearch> {
     _refocusSearch();
   }
 
-  /// Set by the layout: whether the window is a phone's ([_phoneBelow]).
+  /// Set by the layout: whether the window is a phone's, either way up
+  /// ([_phoneBelow] on its short side).
   bool _phone = false;
 
   /// Puts the cursor back in the search field, ready for the next scan, on
@@ -110,7 +111,8 @@ class _ProductSearchState extends State<ProductSearch> {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final compact = constraints.maxWidth < _compactBelow;
-        final phone = MediaQuery.sizeOf(context).width < _phoneBelow;
+        // The short side, so a phone held sideways is still a phone.
+        final phone = MediaQuery.sizeOf(context).shortestSide < _phoneBelow;
         _phone = phone;
         final columns = compact
             ? _compactColumns

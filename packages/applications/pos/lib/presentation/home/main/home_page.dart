@@ -59,6 +59,7 @@ class _HomePageState extends State<HomePage> {
     _viewModel.state.addListener(_onStateChanged);
     _loggedOut = _viewModel.loggedOut.listen(_onLoggedOut);
     _viewModel.prepareData();
+    _viewModel.loadAccountName();
   }
 
   MenuEvent? _requestedAdminSection() {
@@ -70,8 +71,12 @@ class _HomePageState extends State<HomePage> {
   /// selling.
   void _onStateChanged() {
     setState(() {
-      _isAdmin = _viewModel.state.value.isAdmin;
-      _accountName = _viewModel.state.value.userName;
+      final state = _viewModel.state.value;
+      _accountName = state.userName;
+      // The name can come back first: until the role does, a section asked
+      // for by address stays pending.
+      if (!state.roleKnown) return;
+      _isAdmin = state.isAdmin;
       final pending = _pendingSection;
       if (_isAdmin && pending != null) _show(pending);
       _pendingSection = null;

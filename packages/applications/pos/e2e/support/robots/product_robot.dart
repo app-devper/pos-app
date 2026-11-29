@@ -37,6 +37,11 @@ final _adjustDialog = find.byType(StockAdjustmentWidget);
 /// The add button beside the list's search, on every layout.
 final _addButton = find.byTooltip(_addMenuItem).hitTestable();
 
+/// The right pane's prompt, shown once a form closes back to the list. The
+/// list (and its add button) stays beside the form, so only this tells a
+/// finished save or delete from one still running.
+final _backOnList = find.text('เลือกสินค้าเพื่อดูรายละเอียด');
+
 /// What the add form is filled in with.
 class NewProduct {
   const NewProduct({
@@ -189,8 +194,9 @@ class ProductRobot {
     await tester.pump();
   }
 
-  /// Waits for the list's add button to come back, as it does once the product is saved.
-  Future<void> awaitAdded() => form.awaitOutcome(_addButton);
+  /// Waits for the right pane's prompt to come back, as it does once the
+  /// product is saved.
+  Future<void> awaitAdded() => form.awaitOutcome(_backOnList);
 
   Future<void> add(NewProduct product) async {
     await openAddForm();
@@ -314,12 +320,12 @@ class ProductRobot {
   }
 
   /// From the detail: 'แก้ไข' → the red 'ลบสินค้า' → confirm
-  /// the no-stock question; returns once the menu is back.
+  /// the no-stock question; returns once the right pane's prompt is back.
   Future<void> delete() async {
     await _askToDelete('สต็อกของสินค้านี้ในสาขาอื่น (ถ้ามี) จะถูกปรับเป็น 0 '
         'ต้องการลบสินค้าใช่หรือไม่?');
     await shell.confirm();
-    await form.awaitOutcome(_addButton);
+    await form.awaitOutcome(_backOnList);
   }
 
   /// From the detail: 'แก้ไข' → 'ลบสินค้า', expects the question [question],

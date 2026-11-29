@@ -49,8 +49,8 @@ class _AdminShellState extends State<_AdminShell> {
   void initState() {
     super.initState();
     _loggedOut = _viewModel.loggedOut.listen(_onLoggedOut);
-    // For the account menu's name; the role is AdminOnly's to check.
-    _viewModel.prepareData();
+    // The role is AdminOnly's to check; this shell wants only the name.
+    _viewModel.loadAccountName();
   }
 
   void _onLoggedOut(void _) {

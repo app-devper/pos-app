@@ -54,9 +54,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a phone still keeps the keyboard down', (tester) async {
-    await _open(tester, const Size(390, 844));
+  for (final size in [const Size(390, 844), const Size(844, 390)]) {
+    testWidgets('a phone at $size still keeps the keyboard down',
+        (tester) async {
+      await _open(tester, size);
 
-    expect(_searchHasFocus(tester), isFalse);
-  });
+      expect(_searchHasFocus(tester), isFalse);
+    });
+  }
 }

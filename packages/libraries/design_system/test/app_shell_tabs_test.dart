@@ -160,6 +160,13 @@ void main() {
       expect(tester.getTopLeft(name).dy,
           lessThan(tester.getTopLeft(find.text('ออกจากระบบ')).dy));
 
+      final semantics = tester.ensureSemantics();
+      final node = tester.getSemantics(name);
+      expect(node.flagsCollection.isButton, isFalse,
+          reason: 'the name is read out as a heading, not an action');
+      expect(node.flagsCollection.isHeader, isTrue);
+      semantics.dispose();
+
       await tester.tap(name);
       await tester.pumpAndSettle();
       expect(done, isEmpty);
