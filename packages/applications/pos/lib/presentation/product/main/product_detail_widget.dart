@@ -606,15 +606,13 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
     required ProductUnit unit,
     required List<ProductPrice> prices,
   }) {
-    showCenterDialog(
-      context: context,
-      builder: (context) => ProductPriceWidget(
-        unit: unit,
-        prices: prices,
-        onComplete: (price) {
-          widget.onEdit();
-        },
-      ),
+    ProductPriceWidget.show(
+      context,
+      unit: unit,
+      prices: prices,
+      onComplete: (price) {
+        widget.onEdit();
+      },
     );
   }
 
@@ -624,16 +622,14 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
     required ProductPrice price,
     required List<ProductPrice> prices,
   }) {
-    showCenterDialog(
-      context: context,
-      builder: (context) => ProductPriceWidget(
-        unit: unit,
-        prices: prices,
-        price: price,
-        onComplete: (price) {
-          widget.onEdit();
-        },
-      ),
+    ProductPriceWidget.show(
+      context,
+      unit: unit,
+      prices: prices,
+      price: price,
+      onComplete: (price) {
+        widget.onEdit();
+      },
     );
   }
 
@@ -641,15 +637,13 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
     BuildContext context, {
     required ProductUnit unit,
   }) {
-    showCenterDialog(
-      context: context,
-      builder: (context) => ProductUnitWidget(
-        productId: unit.productId,
-        unit: unit,
-        onComplete: (unit) {
-          widget.onEdit();
-        },
-      ),
+    ProductUnitWidget.show(
+      context,
+      productId: unit.productId,
+      unit: unit,
+      onComplete: (unit) {
+        widget.onEdit();
+      },
     );
   }
 
@@ -658,15 +652,13 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
     required ProductUnit unit,
     required ProductPrice price,
   }) {
-    showCenterDialog(
-      context: context,
-      builder: (context) => ProductStockWidget(
-        price: price,
-        unit: unit,
-        onComplete: (stock) {
-          widget.onEdit();
-        },
-      ),
+    ProductStockWidget.show(
+      context,
+      price: price,
+      unit: unit,
+      onComplete: (stock) {
+        widget.onEdit();
+      },
     );
   }
 
@@ -676,16 +668,14 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
     required ProductPrice price,
     required ProductStock stock,
   }) {
-    showCenterDialog(
-      context: context,
-      builder: (context) => ProductStockWidget(
-        price: price,
-        stock: stock,
-        unit: unit,
-        onComplete: (stock) {
-          widget.onEdit();
-        },
-      ),
+    ProductStockWidget.show(
+      context,
+      price: price,
+      stock: stock,
+      unit: unit,
+      onComplete: (stock) {
+        widget.onEdit();
+      },
     );
   }
 
@@ -702,18 +692,12 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
     BuildContext context, {
     required ProductStock stock,
   }) {
-    showCenterDialog(
-      minWidth: 360,
-      minHeight: 560,
-      maxHeight: 560,
-      maxWidth: 360,
-      context: context,
-      builder: (context) => StockAdjustmentWidget(
-        stock: stock,
-        onComplete: () {
-          widget.onEdit();
-        },
-      ),
+    StockAdjustmentWidget.show(
+      context,
+      stock: stock,
+      onComplete: () {
+        widget.onEdit();
+      },
     );
   }
 

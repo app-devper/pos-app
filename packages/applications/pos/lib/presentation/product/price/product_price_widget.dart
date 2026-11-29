@@ -1,23 +1,25 @@
-import 'package:design_system/theme/color.dart';
+// Dart imports:
 import 'dart:async';
 
 // Flutter imports:
 import 'package:flutter/material.dart';
-import 'package:design_system/theme/app_colors.dart';
+import 'package:flutter/services.dart';
 
 // Package imports:
 import 'package:common/core/ext/widget_ext.dart';
-import 'package:design_system/widgets/title_bar.dart';
+import 'package:common/core/form/form_validators.dart';
+import 'package:design_system/design_system.dart';
 
 // Project imports:
-import 'package:pos/presentation/core/readable_option.dart';
 import 'package:pos/container.dart';
 import 'package:pos/domain/model/core/core.dart';
 import 'package:pos/domain/model/product/param.dart';
 import 'package:pos/domain/model/product/product.dart';
-import 'package:pos/presentation/core/core_widget.dart';
-import 'package:pos/presentation/product/core/catalogue_edit.dart';
 import 'package:pos/domain/repositories/product_repository.dart';
+import 'package:pos/presentation/core/readable_option.dart';
+import 'package:pos/presentation/product/core/catalogue_edit.dart';
+
+const _priceMaxLength = 10;
 
 class ProductPriceWidget extends StatefulWidget {
   final ProductUnit unit;
@@ -33,6 +35,27 @@ class ProductPriceWidget extends StatefulWidget {
     this.price,
   });
 
+  /// Opens the form as a dialog. A tap on the barrier does not close it: the
+  /// text typed would be lost.
+  static void show(
+    BuildContext context, {
+    required ProductUnit unit,
+    required List<ProductPrice> prices,
+    required Function(ProductPrice) onComplete,
+    ProductPrice? price,
+  }) {
+    showCenterDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => ProductPriceWidget(
+        unit: unit,
+        prices: prices,
+        price: price,
+        onComplete: onComplete,
+      ),
+    );
+  }
+
   @override
   State<StatefulWidget> createState() => _ProductPriceWidgetState();
 }
@@ -40,9 +63,11 @@ class ProductPriceWidget extends StatefulWidget {
 class _ProductPriceWidgetState extends State<ProductPriceWidget> {
   final _formKey = GlobalKey<FormState>();
   final _priceController = TextEditingController();
-  final _priceFocus = FocusNode();
 
-  ItemType? customerType;
+  /// The customer types this price may be bound to: its own when editing,
+  /// the ones without a price yet when adding.
+  late final List<ItemType> _customers;
+  ItemType? _customerType;
 
   late CatalogueEdit<ProductPrice> _viewModel;
 
@@ -78,13 +103,17 @@ class _ProductPriceWidgetState extends State<ProductPriceWidget> {
     _viewModel.state.addListener(_onStateChanged);
     _errors = _viewModel.errors.listen(_showError);
     _completed = _viewModel.completed.listen(_onCompleted);
-    if (widget.price != null) {
-      _priceController.text = widget.price!.price.toString();
-      setState(() {
-        customerType = customerTypes.firstWhere(
-            (element) => element.type == widget.price!.customerType);
-      });
+    final price = widget.price;
+    if (price != null) {
+      _priceController.text = price.price.toString();
+      _customers =
+          customerTypes.where((c) => c.type == price.customerType).toList();
+    } else {
+      _customers = customerTypes
+          .where((c) => !widget.prices.any((p) => p.customerType == c.type))
+          .toList();
     }
+    _customerType = _customers.firstOrNull;
     super.initState();
   }
 
@@ -94,191 +123,104 @@ class _ProductPriceWidgetState extends State<ProductPriceWidget> {
     _errors.cancel();
     _completed.cancel();
     _priceController.dispose();
-    _priceFocus.dispose();
-
     _viewModel.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    List<ItemType> customers = [];
-    if (widget.price != null) {
-      customers = customerTypes
-          .where((customer) => customer.type == widget.price!.customerType)
-          .toList();
+  void _save() {
+    final unit = widget.unit;
+    final param = ProductPriceParam(
+      productId: unit.productId,
+      unitId: unit.id,
+      price: double.parse(_priceController.text.trim()),
+      customerType: _customerType!.type,
+    );
+    final price = widget.price;
+    if (price != null) {
+      _viewModel
+          .run(() => _productRepo.updateProductPriceById(price.id, param));
     } else {
-      customers = customerTypes
-          .where((customer) => !widget.prices
-              .any((element) => element.customerType == customer.type))
-          .toList();
-      if (customers.isNotEmpty) {
-        setState(() {
-          customerType = customers.first;
-        });
-      }
+      _viewModel.run(() => _productRepo.addProductPrice(param));
     }
-    _priceFocus.requestFocus();
-    return _buildProductPrice(widget.unit, customers);
   }
 
-  Widget _buildProductPrice(ProductUnit unit, List<ItemType> customers) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  @override
+  Widget build(BuildContext context) {
+    final price = widget.price;
+    return AppFormDialogBody(
+      title: price == null
+          ? 'เพิ่มราคาขายใหม่'
+          : 'แก้ไขราคาขาย ${price.getCustomerTypeDisplay()}',
+      actionLabel: 'ยืนยัน',
+      onAction: _save,
+      onBack: () => Navigator.of(context).pop(),
+      formKey: _formKey,
+      danger: price != null && price.customerType != 'General'
+          ? _buildDelete(price)
+          : null,
       children: [
-        TitleBar(
-          title: widget.price == null
-              ? "เพิ่มราคาขายใหม่"
-              : "แก้ไขราคาขาย ${widget.price!.getCustomerTypeDisplay()}",
-          onBack: () {
-            Navigator.of(context).pop();
-          },
-          action: 'ยืนยัน',
-          onAction: () {
-            if (_formKey.currentState!.validate()) {
-              if (widget.price != null) {
-                _viewModel.run(() => _productRepo.updateProductPriceById(
-                      widget.price!.id,
-                      ProductPriceParam(
-                        productId: unit.productId,
-                        unitId: unit.id,
-                        price: double.parse(_priceController.text),
-                        customerType: customerType!.type,
-                      ),
-                    ));
-              } else {
-                _viewModel
-                    .run(() => _productRepo.addProductPrice(ProductPriceParam(
-                          productId: unit.productId,
-                          unitId: unit.id,
-                          price: double.parse(_priceController.text),
-                          customerType: customerType!.type,
-                        )));
-              }
-            }
-          },
+        Text(
+          'โปรดระบุข้อมูลราคาขาย "${widget.unit.unit}"',
+          style: Theme.of(context)
+              .textTheme
+              .titleMedium
+              ?.copyWith(fontWeight: FontWeight.w600),
         ),
-        const Divider(height: 1),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 64),
-                Text(
-                  'ข้อมูลราคาขาย "${unit.unit}"',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).textPrimary,
-                  ),
-                ),
-                SizedBox(height: 16),
-                Text(
-                  'โปรดระบุข้อมูลราคาขาย "${unit.unit}"',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: AppColors.of(context)
-                        .textPrimary
-                        .withValues(alpha: 0.6),
-                  ),
-                ),
-                const SizedBox(height: 32),
-                Form(
-                  key: _formKey,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        flex: 1,
-                        child: DropdownButtonFormField<ItemType>(
-                          isExpanded: true,
-                          validator: (value) {
-                            if (value == null) {
-                              return 'โปรดเลือกประเภทลูกค้า';
-                            }
-                            return null;
-                          },
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 0, vertical: 0),
-                          decoration: buildInputDecoration(
-                            context: context,
-                            labelText: 'ผูกกับประเภทลูกค้า',
-                            hintText: 'เลือกประเภทลูกค้า',
-                          ),
-                          focusColor: Colors.transparent,
-                          initialValue: customerType,
-                          autovalidateMode: AutovalidateMode.onUserInteraction,
-                          items: customers.map<DropdownMenuItem<ItemType>>(
-                              (ItemType value) {
-                            return readableOption(value, value.name);
-                          }).toList(),
-                          onChanged: (ItemType? newValue) {
-                            setState(() {
-                              customerType = newValue;
-                            });
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Flexible(
-                        flex: 1,
-                        child: TextFormField(
-                          focusNode: _priceFocus,
-                          controller: _priceController,
-                          keyboardType: TextInputType.number,
-                          autovalidateMode: AutovalidateMode.onUserInteraction,
-                          decoration: buildInputDecoration(
-                            context: context,
-                            labelText: 'ราคาขายต่อหน่วย',
-                            hintText: '0.00',
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'โปรดระบุราคาขายต่อหน่วย';
-                            }
-                            if (double.tryParse(value) == null) {
-                              return 'ราคาขายต่อหน่วยต้องเป็นตัวเลขเท่านั้น';
-                            } else if (double.parse(value) <= 0) {
-                              return 'ราคาขายต่อหน่วยต้องมากกว่า 0';
-                            }
-                            return null;
-                          },
-                        ),
-                      )
-                    ],
-                  ),
-                ),
-                const Spacer(),
-                widget.price != null && widget.price!.customerType != "General"
-                    ? TextButton(
-                        onPressed: () {
-                          showConfirmDialog(
-                            context,
-                            'ยืนยันการลบราคาขาย ${widget.price!.getCustomerTypeDisplay()}',
-                            () {
-                              _viewModel.run(() => _productRepo
-                                  .removeProductPriceById(widget.price!.id));
-                            },
-                          );
-                        },
-                        child: const Text(
-                          'ลบราคาขาย',
-                          style: TextStyle(
-                            color: CustomColor.error,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      )
-                    : Container(),
-              ],
-            ),
+        DropdownButtonFormField<ItemType>(
+          isExpanded: true,
+          decoration: appFieldDecoration(
+            context,
+            label: 'ผูกกับประเภทลูกค้า',
+            hint: 'เลือกประเภทลูกค้า',
           ),
-        )
+          initialValue: _customerType,
+          validator: (value) => value == null ? 'โปรดเลือกประเภทลูกค้า' : null,
+          items: _customers
+              .map<DropdownMenuItem<ItemType>>(
+                  (value) => readableOption(value, value.name))
+              .toList(),
+          onChanged: (value) => setState(() => _customerType = value),
+        ),
+        TextFormField(
+          autofocus: true,
+          inputFormatters: [
+            LengthLimitingTextInputFormatter(_priceMaxLength),
+            ...moneyInputFormatters,
+          ],
+          controller: _priceController,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          textInputAction: TextInputAction.done,
+          decoration: appFieldDecoration(
+            context,
+            label: 'ราคาขายต่อหน่วย',
+            hint: '0.00',
+          ),
+          validator: (value) =>
+              FormValidators.money(value, label: 'ราคาขายต่อหน่วย'),
+        ),
       ],
+    );
+  }
+
+  Widget _buildDelete(ProductPrice price) {
+    return TextButton(
+      onPressed: () {
+        showConfirmDialog(
+          context,
+          'ยืนยันการลบราคาขาย ${price.getCustomerTypeDisplay()}',
+          () {
+            _viewModel.run(() => _productRepo.removeProductPriceById(price.id));
+          },
+        );
+      },
+      style: TextButton.styleFrom(
+        foregroundColor: CustomColor.error,
+        minimumSize: const Size.fromHeight(48),
+      ),
+      child: const Text(
+        'ลบราคาขาย',
+        style: TextStyle(fontWeight: FontWeight.bold),
+      ),
     );
   }
 }
