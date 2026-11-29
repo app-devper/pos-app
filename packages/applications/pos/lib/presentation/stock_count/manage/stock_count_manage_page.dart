@@ -1,10 +1,12 @@
-import 'package:design_system/theme/radius.dart';
-import 'package:design_system/theme/color.dart';
 import 'dart:async';
 
 // Flutter imports:
 import 'package:flutter/material.dart';
 import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/theme/color.dart';
+import 'package:design_system/theme/spacing.dart';
+import 'package:design_system/widgets/app_form.dart';
+import 'package:common/core/form/form_validators.dart';
 
 // Package imports:
 import 'package:pos/presentation/core/page_bar.dart';
@@ -14,6 +16,7 @@ import 'package:design_system/widgets/snack_bar.dart';
 import 'package:pos/presentation/core/lot_name.dart';
 import 'package:pos/presentation/core/readable_tile.dart';
 import 'package:pos/container.dart';
+import 'package:pos/domain/model/stock_count/param.dart';
 import 'package:pos/domain/model/stock_count/stock_count.dart';
 import 'package:pos/localizations/language/languages.dart';
 import 'package:design_system/widgets/dialogs.dart';
@@ -33,6 +36,7 @@ class StockCountManagePage extends StatefulWidget {
 
 class _StockCountManagePageState extends State<StockCountManagePage> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _formKey = GlobalKey<FormState>();
   final _noteController = TextEditingController();
 
   late CustomSnackBar _snackBar;
@@ -74,32 +78,25 @@ class _StockCountManagePageState extends State<StockCountManagePage> {
   @override
   Widget build(BuildContext context) {
     _snackBar = CustomSnackBar(key: const Key("snackbar"), context: context);
+    if (_isViewOnly) {
+      return Scaffold(
+        key: _scaffoldKey,
+        appBar: buildPageBar(
+          context,
+          Languages.of(context).stockCountManageTitle,
+        ),
+        body: ValueListenableBuilder<StockCountManageState>(
+          valueListenable: _viewModel.state,
+          builder: (context, state, _) =>
+              _buildDetail(state.stockCount, state.productNames),
+        ),
+      );
+    }
     return Scaffold(
       key: _scaffoldKey,
-      appBar: buildPageBar(
-        context,
-        _isViewOnly
-            ? Languages.of(context).stockCountManageTitle
-            : Languages.of(context).stockCountCreateTitle,
-        actions: _isViewOnly
-            ? null
-            : [
-                IconButton(
-                  tooltip: Languages.of(context).saveStockCount,
-                  splashRadius: 20,
-                  onPressed: _submit,
-                  icon: const Icon(Icons.check),
-                ),
-              ],
-      ),
       body: ValueListenableBuilder<StockCountManageState>(
         valueListenable: _viewModel.state,
-        builder: (context, state, _) {
-          if (_isViewOnly) {
-            return _buildDetail(state.stockCount, state.productNames);
-          }
-          return _buildCreateForm(state);
-        },
+        builder: (context, state, _) => _buildCreateForm(state),
       ),
     );
   }
@@ -141,89 +138,91 @@ class _StockCountManagePageState extends State<StockCountManagePage> {
   }
 
   Widget _buildCreateForm(StockCountManageState state) {
-    return Column(
+    return AppFormPage(
+      title: Languages.of(context).stockCountCreateTitle,
+      actionLabel: 'บันทึก',
+      onAction: _submit,
+      onBack: () => Navigator.maybePop(context),
+      formKey: _formKey,
       children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextField(
-            controller: _noteController,
-            decoration: InputDecoration(
-              labelText: 'หมายเหตุ',
-              hintText: 'โปรดระบุหมายเหตุ (ถ้ามี)',
-              border:
-                  OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+        AppFormSection(
+          title: 'ข้อมูลการนับ',
+          children: [
+            TextFormField(
+              controller: _noteController,
+              textInputAction: TextInputAction.done,
+              decoration: appFieldDecoration(
+                context,
+                label: 'หมายเหตุ',
+                hint: 'โปรดระบุหมายเหตุ (ถ้ามี)',
+              ),
             ),
-          ),
+          ],
         ),
-        Expanded(
-          child: state.items.isEmpty
-              ? Center(
-                  child: Text(
-                    'ยังไม่มีสินค้าที่นับ',
-                    style:
-                        TextStyle(color: AppColors.of(context).textSecondary),
-                  ),
-                )
-              : ListView.builder(
-                  itemCount: state.items.length,
-                  itemBuilder: (context, index) {
-                    final item = state.items[index];
-                    final lot =
-                        'ล็อต ${item.lotNumber}, ในระบบ ${item.systemQuantity}';
-                    return Column(
-                      children: [
-                        ReadableTile(
-                          label: '${item.productName}\n$lot',
-                          title: Text(item.productName),
-                          subtitle: Text(lot),
-                          trailing: SizedBox(
-                            width: 140,
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: TextFormField(
-                                    key: ValueKey(item.stockId),
-                                    initialValue: item.counted.toString(),
-                                    keyboardType: TextInputType.number,
-                                    textAlign: TextAlign.center,
-                                    decoration: const InputDecoration(
-                                        labelText: 'นับได้'),
-                                    onChanged: (value) {
-                                      _viewModel.updateCounted(
-                                          index, int.tryParse(value) ?? -1);
-                                    },
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: Languages.of(context).removeCountLine(
-                                      '${item.productName} ${lotName(Languages.of(context), item.lotNumber, row: index + 1)}'),
-                                  splashRadius: 20,
-                                  icon: const Icon(Icons.delete,
-                                      color: CustomColor.error),
-                                  onPressed: () {
-                                    _viewModel.removeItem(index);
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const Divider(height: 1),
-                      ],
-                    );
-                  },
-                ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
+        AppFormSection(
+          title: 'สินค้าที่นับ',
+          children: [
+            if (state.items.isEmpty)
+              Text(
+                'ยังไม่มีสินค้าที่นับ',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.of(context).textSecondary),
+              )
+            else
+              Column(
+                children: [
+                  for (var index = 0; index < state.items.length; index++) ...[
+                    if (index > 0) const Divider(height: AppSpacing.lg),
+                    _buildCountRow(index, state.items[index]),
+                  ],
+                ],
+              ),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48)),
               onPressed: _addItem,
               icon: const Icon(Icons.add),
               label: const Text('เพิ่มสินค้า'),
             ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// One counted lot: what it is, and the number counted, which must be a
+  /// whole number from 0; a bad one is told at its own field.
+  Widget _buildCountRow(int index, StockCountItemParam item) {
+    final lot = 'ล็อต ${item.lotNumber}, ในระบบ ${item.systemQuantity}';
+    final removeLabel = Languages.of(context).removeCountLine(
+        '${item.productName} ${lotName(Languages.of(context), item.lotNumber, row: index + 1)}');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ReadableTile(
+          label: '${item.productName}\n$lot',
+          title: Text(item.productName),
+          subtitle: Text(lot),
+          contentPadding: EdgeInsets.zero,
+          trailing: IconButton(
+            tooltip: removeLabel,
+            splashRadius: 20,
+            icon: const Icon(Icons.delete, color: CustomColor.error),
+            onPressed: () => _viewModel.removeItem(index),
           ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        TextFormField(
+          key: ValueKey(item.stockId),
+          initialValue: item.counted < 0 ? '' : item.counted.toString(),
+          inputFormatters: wholeNumberFormatters,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.next,
+          decoration: appFieldDecoration(context, label: 'นับได้'),
+          validator: (value) =>
+              FormValidators.wholeNumber(value, label: 'จำนวนที่นับ'),
+          onChanged: (value) =>
+              _viewModel.updateCounted(index, int.tryParse(value.trim()) ?? -1),
         ),
       ],
     );
@@ -246,6 +245,6 @@ class _StockCountManagePageState extends State<StockCountManagePage> {
       _snackBar.showErrorSnackBar('โปรดเพิ่มสินค้าอย่างน้อย 1 รายการ');
       return;
     }
-    _viewModel.createStockCount(_noteController.text);
+    _viewModel.createStockCount(_noteController.text.trim());
   }
 }

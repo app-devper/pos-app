@@ -40,7 +40,7 @@ appId: app.devper.pos
 - extendedWaitUntil:
     visible: "ร้านขายสินค้า\n?MST-${RUN_ID} supplier"
     timeout: 10000
-- tapOn: "หมายเลขอางอิง"
+- tapOn: "หมายเลขอ้างอิง"
 - inputText: REF-${RUN_ID}
 - runFlow: steps/hide_keyboard.yaml
 - tapOn: "สร้างใบรับสินค้า"
@@ -72,10 +72,10 @@ appId: app.devper.pos
 - inputText: "5"
 - tapOn: "เลขล็อต"
 - inputText: LOT${RUN_ID}
-- tapOn: "วันหมดอายุ \\(YYYY-MM-DD\\)"
-- inputText: "2030-01-31"
+- tapOn: "วันหมดอายุ"
+- inputText: "31/01/2030"
 - runFlow: steps/hide_keyboard.yaml
-- tapOn: "เพิ่มรายการ"
+- tapOn: "ยืนยัน"
 - extendedWaitUntil:
     visible: "Name: ${PRODUCT_NAME}.*"
     timeout: 15000
@@ -84,6 +84,10 @@ appId: app.devper.pos
 # this wait does not time that, nor press its ปิด.)
 - extendedWaitUntil:
     notVisible: ".*บันทึกสำเร็จ.*"
+    timeout: 10000
+# The page scrolls: the import button may be below the fold.
+- scrollUntilVisible:
+    element: "นำเข้าสต็อก"
     timeout: 10000
 - tapOn: "นำเข้าสต็อก"
 - tapOn: "ยืนยัน"

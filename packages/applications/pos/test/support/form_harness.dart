@@ -22,6 +22,18 @@ Widget formApp(Widget page, {double textScale = 1}) => MaterialApp(
       home: Scaffold(body: page),
     );
 
+/// [formApp] for a page that is a Scaffold of its own.
+Widget formPageApp(Widget page, {double textScale = 1}) => MaterialApp(
+      localizationsDelegates: [CommonLocalizationsDelegate(), thaiLanguages],
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+        ),
+        child: child!,
+      ),
+      home: page,
+    );
+
 Future<void> settleForm(WidgetTester tester) => tester.pumpAndSettle(
     const Duration(milliseconds: 100),
     EnginePhase.sendSemanticsUpdate,

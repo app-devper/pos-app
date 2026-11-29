@@ -57,7 +57,7 @@ void main() {
       expect(counts.newCountTitle, findsOneWidget,
           reason: 'the form should stay open, nothing saved');
       await counts.shell.waitForSnackbarToClose();
-      await counts.leave();
+      await counts.leaveNew();
     });
   }, timeout: e2eTestTimeout);
 
