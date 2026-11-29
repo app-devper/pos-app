@@ -178,16 +178,27 @@ class _AppFormPageState extends State<AppFormPage> {
 
   Future<void> _back() async {
     final dirty = widget.isDirty;
-    if (dirty == null || _discarded || !dirty()) {
+    if (dirty == null) {
       widget.onBack();
       return;
     }
-    final discard = await _confirmDiscard(context);
-    if (!discard || !mounted) return;
-    // The PopScope lets go once rebuilt, so the caller's onBack may pop.
-    setState(() => _discarded = true);
+    if (!_discarded && dirty()) {
+      final discard = await _confirmDiscard(context);
+      if (!discard || !mounted) return;
+    }
+    _releaseThenGoBack();
+  }
+
+  /// The PopScope lets go once rebuilt, so the caller's onBack (often
+  /// `Navigator.maybePop`) is called on the next frame, never while the pop
+  /// would still be refused. If the page is still here afterwards (an onBack
+  /// that does not pop), the guard is back for the next edit.
+  void _releaseThenGoBack() {
+    if (!_discarded) setState(() => _discarded = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onBack();
+      if (!mounted) return;
+      widget.onBack();
+      setState(() => _discarded = false);
     });
   }
 

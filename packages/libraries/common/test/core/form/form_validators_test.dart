@@ -68,15 +68,43 @@ void main() {
       expect(FormValidators.optionalPhone(null), isNull);
       expect(FormValidators.optionalPhone('  '), isNull);
     });
-    test('9 or 10 digits, ignoring dashes and spaces', () {
+    test('9 to 15 digits, ignoring dashes, spaces and brackets', () {
       expect(FormValidators.optionalPhone('081-234-5678'), isNull);
       expect(FormValidators.optionalPhone('02 123 4567'), isNull);
       expect(FormValidators.optionalPhone('021234567'), isNull);
+      expect(FormValidators.optionalPhone('(02) 123-4567'), isNull);
+    });
+    test('accepts a leading plus', () {
+      expect(FormValidators.optionalPhone('+66812345678'), isNull);
+      expect(FormValidators.optionalPhone('+1 (415) 555-0100'), isNull);
     });
     test('refuses wrong length and non-digits', () {
+      expect(FormValidators.optionalPhone('12'), isNotNull);
       expect(FormValidators.optionalPhone('12345678'), isNotNull);
-      expect(FormValidators.optionalPhone('12345678901'), isNotNull);
+      expect(FormValidators.optionalPhone('1234567890123456'), isNotNull);
+      expect(FormValidators.optionalPhone('abc'), isNotNull);
       expect(FormValidators.optionalPhone('08123abc78'), isNotNull);
+      expect(FormValidators.optionalPhone('081+2345678'), isNotNull);
+    });
+  });
+
+  group('optionalMoney', () {
+    String? check(String? v) =>
+        FormValidators.optionalMoney(v, label: 'ราคาทุน');
+
+    test('blank is fine', () {
+      expect(check(null), isNull);
+      expect(check('  '), isNull);
+    });
+    test('accepts zero and positive numbers', () {
+      expect(check('0'), isNull);
+      expect(check(' 12.5 '), isNull);
+    });
+    test('refuses negatives, text, infinity and NaN', () {
+      expect(check('-1'), 'ราคาทุนต้องไม่ติดลบ');
+      expect(check('abc'), 'ราคาทุนต้องเป็นตัวเลข');
+      expect(check('Infinity'), isNotNull);
+      expect(check('NaN'), isNotNull);
     });
   });
 

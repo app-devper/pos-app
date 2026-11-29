@@ -152,12 +152,16 @@ class _ProductStockWidgetState extends State<ProductStockWidget> {
     }
   }
 
+  /// Blank means 0: the lot follows the unit's price or cost.
+  double _moneyOrZero(TextEditingController controller) =>
+      double.tryParse(controller.text.trim()) ?? 0;
+
   void _save() {
     final param = ProductStockParam(
       quantity: int.parse(_importController.text.trim()),
       importDate: _importDateController.text.toServerDate(),
-      price: double.parse(_priceController.text.trim()),
-      costPrice: double.parse(_costPriceController.text.trim()),
+      price: _moneyOrZero(_priceController),
+      costPrice: _moneyOrZero(_costPriceController),
       lotNumber: _lotNumberController.text.trim(),
       expireDate: _expireDateController.text.toServerDate(),
       productId: widget.unit.productId,
@@ -238,7 +242,7 @@ class _ProductStockWidgetState extends State<ProductStockWidget> {
           hint: '฿${formatDouble(widget.price.price)} จากหน่วยนับ',
         ),
         validator: (value) =>
-            FormValidators.money(value, label: 'ราคาขายต่อหน่วย'),
+            FormValidators.optionalMoney(value, label: 'ราคาขายต่อหน่วย'),
       ),
       TextFormField(
         inputFormatters: [
@@ -254,7 +258,7 @@ class _ProductStockWidgetState extends State<ProductStockWidget> {
           hint: '฿${formatDouble(widget.unit.costPrice)} จากหน่วยนับ',
         ),
         validator: (value) =>
-            FormValidators.money(value, label: 'ราคาทุนต่อหน่วย'),
+            FormValidators.optionalMoney(value, label: 'ราคาทุนต่อหน่วย'),
       ),
       TextFormField(
         inputFormatters: [

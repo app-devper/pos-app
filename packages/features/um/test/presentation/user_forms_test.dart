@@ -10,7 +10,7 @@ import 'package:um/presentation/user/change_password/change_password_page.dart';
 import 'package:um/presentation/user/edit/user_edit_page.dart';
 import '../support/user_form_harness.dart';
 
-const _badPhone = 'เบอร์โทรต้องเป็นตัวเลข 9-10 หลัก';
+const _badPhone = 'เบอร์โทรต้องเป็นตัวเลข 9-15 หลัก';
 const _badEmail = 'รูปแบบอีเมลไม่ถูกต้อง';
 const _shortPassword = 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร';
 

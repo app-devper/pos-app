@@ -22,7 +22,7 @@ const formFiles = <String>[
   '$_pos/core/order_item_widget.dart',
   '$_pos/customer/core/customer_form_fields.dart',
   '$_pos/home/main/compliance_dialog.dart',
-  '$_pos/order/detail/order_detail_page.dart',
+  '$_pos/order/detail/bill_customer_dialog.dart',
   '$_pos/order/return/product_return_widget.dart',
   '$_pos/product/add/product_add_page.dart',
   '$_pos/product/edit/product_edit_page.dart',

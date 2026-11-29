@@ -172,6 +172,27 @@ void main() {
       expect(repo.updated, isEmpty);
     });
 
+    testWidgets('an older supplier without an address can still be edited',
+        (tester) async {
+      useViewport(tester, const Size(800, 1200));
+      final older = Supplier(
+        id: '2',
+        name: 'ร้านเก่า',
+        address: '',
+        phone: '',
+        taxId: '',
+      );
+      await tester.pumpWidget(formApp(SupplierEditPage(supplier: older)));
+      await settleForm(tester);
+
+      await enterField(tester, 'ชื่อผู้ขาย*', 'ร้านเก่า 2');
+      await tapFormAction(tester, 'ยืนยัน');
+
+      expect(find.text('กรุณากรอกที่อยู่'), findsNothing);
+      expect(repo.updated.single.name, 'ร้านเก่า 2');
+      expect(repo.updated.single.address, '');
+    });
+
     testWidgets('delete is a text button at the end, not a trash icon',
         (tester) async {
       await pump(tester);

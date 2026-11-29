@@ -99,7 +99,7 @@ void main() {
         tester.widget<TextField>(formField(_phone)).controller!.text = 'abc';
         await tapFormAction(tester, 'ยืนยัน');
 
-        expect(find.text('เบอร์โทรต้องเป็นตัวเลข 9-10 หลัก'), findsOneWidget);
+        expect(find.text('เบอร์โทรต้องเป็นตัวเลข 9-15 หลัก'), findsOneWidget);
         expect(sent(), isEmpty);
       });
 
@@ -111,6 +111,26 @@ void main() {
 
         expect(tester.widget<TextField>(formField(_phone)).controller!.text,
             '081-2');
+      });
+
+      testWidgets('the phone field also takes a plus and brackets',
+          (tester) async {
+        await pump(tester);
+
+        await enterField(tester, _phone, '+66 (8)1a-2');
+
+        expect(tester.widget<TextField>(formField(_phone)).controller!.text,
+            '+66 (8)1-2');
+      });
+
+      testWidgets('a phone of +66812345678 is accepted', (tester) async {
+        await pump(tester);
+        await enterField(tester, _name, 'สมชาย');
+
+        await enterField(tester, _phone, '+66812345678');
+        await tapFormAction(tester, 'ยืนยัน');
+
+        expect(sent().single.phone, '+66812345678');
       });
 
       testWidgets('a phone of 081-234-5678 is accepted', (tester) async {

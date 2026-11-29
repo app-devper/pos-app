@@ -25,6 +25,7 @@ import 'package:pos/presentation/order/bill_summary.dart';
 import 'package:design_system/widgets/dialogs.dart';
 import 'package:pos/presentation/order/argument.dart';
 import 'package:pos/presentation/order/core/export_pdf.dart';
+import 'package:pos/presentation/order/detail/bill_customer_dialog.dart';
 import 'package:pos/presentation/order/return/product_return_widget.dart';
 import 'package:pos/presentation/order/return/product_returns_history_widget.dart';
 import 'package:pos/presentation/product/argument.dart';
@@ -33,7 +34,6 @@ import 'order_detail_header.dart';
 import 'order_detail_state.dart';
 import 'order_line_tile.dart';
 import 'order_detail_view_model.dart';
-import 'package:design_system/theme/spacing.dart';
 
 class OrderDetailPage extends StatefulWidget {
   final String orderId;
@@ -45,13 +45,6 @@ class OrderDetailPage extends StatefulWidget {
 }
 
 class _OrderDetailPageState extends State<OrderDetailPage> {
-  final _nameEditingController = TextEditingController();
-  final _addressEditingController = TextEditingController();
-
-  final _viewNode = FocusNode();
-  final _nameNode = FocusNode();
-  final _addressNode = FocusNode();
-
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final format = NumberFormat("#,##0.00", "en_US");
 
@@ -129,10 +122,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     }
     _viewModel.state.removeListener(_onStateChanged);
     _viewModel.dispose();
-
-    _nameNode.dispose();
-    _addressNode.dispose();
-    _viewNode.dispose();
     super.dispose();
   }
 
@@ -275,11 +264,17 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     );
   }
 
-  Future<void> _generateReceipt(Supplier supplier) async {
+  Future<void> _generateReceipt(
+    Supplier supplier,
+    BillCustomerEntry entry,
+  ) async {
     final bill = order;
     if (bill == null) return;
-    final receipt =
-        billReceipt(order: bill, supplier: supplier, customer: _getCustomer());
+    final receipt = billReceipt(
+      order: bill,
+      supplier: supplier,
+      customer: _billCustomer(entry),
+    );
 
     if (kIsWeb) {
       ExportPdf.download(receipt);
@@ -292,69 +287,24 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     var _ = await Navigator.pushNamed(context, supplierRoute);
   }
 
-  void _showCustomerDialog(Supplier supplier, Customer? customer) {
-    _nameEditingController.text = customer?.name ?? order?.customerName ?? "";
-    _addressEditingController.text = customer?.address ?? "";
-
-    AlertDialog alert = AlertDialog(
-      title: const Text("ข้อมูลลูกค้า"),
-      contentPadding: const EdgeInsets.all(AppSpacing.md),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            buildTextFormField(
-              context,
-              _nameNode,
-              _nameEditingController,
-              "ชื่อลูกค้า*",
-              TextInputType.text,
-              _addressNode,
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: AppSpacing.md),
-            ),
-            buildAddressFormField(
-              context,
-              _addressNode,
-              _addressEditingController,
-              "ที่อยู่*",
-              TextInputType.text,
-              _viewNode,
-            ),
-          ],
-        ),
-      ),
-      actions: <Widget>[
-        TextButton(
-          child: const Text('ยกเลิก'),
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
-        TextButton(
-          child: const Text('ยืนยัน'),
-          onPressed: () {
-            Navigator.pop(context);
-            _generateReceipt(supplier);
-          },
-        ),
-      ],
+  Future<void> _showCustomerDialog(
+    Supplier supplier,
+    Customer? customer,
+  ) async {
+    final entry = await showBillCustomerDialog(
+      context,
+      name: customer?.name ?? order?.customerName ?? '',
+      address: customer?.address ?? '',
     );
-    showDialog(
-      barrierDismissible: false,
-      context: context,
-      builder: (BuildContext context) {
-        return alert;
-      },
-    );
+    if (entry == null || !mounted) return;
+    _generateReceipt(supplier, entry);
   }
 
-  Customer _getCustomer() {
+  Customer _billCustomer(BillCustomerEntry entry) {
     return Customer(
       id: "",
-      name: _nameEditingController.text,
-      address: _addressEditingController.text,
+      name: entry.name,
+      address: entry.address,
       phone: "",
       email: "",
       code: '',

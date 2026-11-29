@@ -103,15 +103,15 @@ ProductPrice _price({String customerType = 'Regular'}) => ProductPrice(
       customerType: customerType,
     );
 
-ProductStock _lot() => ProductStock(
+ProductStock _lot({double price = 10, double costPrice = 4}) => ProductStock(
       id: 's1',
       unitId: 'u1',
       productId: 'p-1',
       receiveCode: '',
       sequence: 1,
       lotNumber: 'L1',
-      costPrice: 4,
-      price: 10,
+      costPrice: costPrice,
+      price: price,
       import: 10,
       quantity: 10,
       expireDate: '2030-01-31T00:00:00Z',
@@ -228,27 +228,50 @@ void main() {
       await enter(tester, 'วันหมดอายุ', '31/01/2030');
     }
 
+    // A blank or 0 price or cost means "follow the unit's".
     for (final blank in ['', '0']) {
-      testWidgets('refuses a sale price and cost of "$blank" at the field',
+      testWidgets('a sale price and cost of "$blank" follow the unit, sent as 0',
           (tester) async {
         await pumpOpener(tester, openLot);
         await fillLot(tester, price: blank, cost: blank);
 
         await tapAction(tester);
 
-        expect(
-            find.text(blank.isEmpty
-                ? 'กรุณากรอกราคาขายต่อหน่วย'
-                : 'ราคาขายต่อหน่วยต้องมากกว่า 0'),
-            findsOneWidget);
-        expect(
-            find.text(blank.isEmpty
-                ? 'กรุณากรอกราคาทุนต่อหน่วย'
-                : 'ราคาทุนต่อหน่วยต้องมากกว่า 0'),
-            findsOneWidget);
-        expect(products.addedStocks, isEmpty);
+        expect(find.textContaining('กรุณากรอกราคา'), findsNothing);
+        expect(find.textContaining('ต้องมากกว่า 0'), findsNothing);
+        expect(products.addedStocks.single.price, 0);
+        expect(products.addedStocks.single.costPrice, 0);
       });
     }
+
+    testWidgets('a lot that follows the unit is saved with a new expiry',
+        (tester) async {
+      final following = _lot(price: 0, costPrice: 0);
+      await pumpOpener(tester, (c) => openLot(c, stock: following));
+      expect(
+          tester.widget<TextField>(field('ราคาขายต่อหน่วย')).controller!.text,
+          isEmpty);
+
+      await enter(tester, 'วันหมดอายุ', '28/02/2031');
+      await tapAction(tester);
+
+      expect(find.textContaining('กรุณากรอกราคา'), findsNothing);
+      expect(products.updatedStocks.single.price, 0);
+      expect(products.updatedStocks.single.costPrice, 0);
+    });
+
+    testWidgets('a negative price is refused at the field', (tester) async {
+      await pumpOpener(tester, openLot);
+      await fillLot(tester);
+      // Past the input formatter, as a paste would arrive.
+      tester.widget<TextField>(field('ราคาขายต่อหน่วย')).controller!.text =
+          '-1';
+
+      await tapAction(tester);
+
+      expect(find.text('ราคาขายต่อหน่วยต้องไม่ติดลบ'), findsOneWidget);
+      expect(products.addedStocks, isEmpty);
+    });
 
     testWidgets('sends the lot once price and cost are given', (tester) async {
       await pumpOpener(tester, openLot);

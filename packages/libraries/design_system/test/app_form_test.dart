@@ -164,6 +164,87 @@ void main() {
       expect(find.text('ทิ้งการแก้ไข?'), findsNothing);
     });
 
+    group('with onBack: maybePop on a pushed page', () {
+      Future<GlobalKey<NavigatorState>> pump(
+        WidgetTester tester, {
+        required bool dirty,
+        required void Function() onBackCalled,
+      }) async {
+        final navKey = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: navKey,
+            theme: CustomTheme.mainTheme,
+            home: const Scaffold(body: Text('หน้าแรก')),
+          ),
+        );
+        navKey.currentState!.push(
+          MaterialPageRoute<void>(
+            builder: (context) => Scaffold(
+              body: AppFormPage(
+                title: 'ฟอร์ม',
+                actionLabel: 'บันทึก',
+                onAction: () {},
+                onBack: () {
+                  onBackCalled();
+                  Navigator.of(context).maybePop();
+                },
+                formKey: GlobalKey<FormState>(),
+                isDirty: () => dirty,
+                children: const [Text('เนื้อหา')],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        return navKey;
+      }
+
+      testWidgets('a clean page closes on ปิด, onBack called once', (
+        tester,
+      ) async {
+        var backs = 0;
+        await pump(tester, dirty: false, onBackCalled: () => backs++);
+
+        await tester.tap(find.text('ปิด'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('เนื้อหา'), findsNothing);
+        expect(find.text('หน้าแรก'), findsOneWidget);
+        expect(backs, 1);
+      });
+
+      testWidgets('a clean page closes on a system back, onBack once', (
+        tester,
+      ) async {
+        var backs = 0;
+        await pump(tester, dirty: false, onBackCalled: () => backs++);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(find.text('เนื้อหา'), findsNothing);
+        expect(backs, 1);
+      });
+
+      testWidgets('a dirty page still asks', (tester) async {
+        var backs = 0;
+        await pump(tester, dirty: true, onBackCalled: () => backs++);
+
+        await tester.tap(find.text('ปิด'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('ทิ้งการแก้ไข?'), findsOneWidget);
+        expect(find.text('เนื้อหา'), findsOneWidget);
+        expect(backs, 0);
+
+        await tester.tap(find.text('ทิ้ง'));
+        await tester.pumpAndSettle();
+        expect(find.text('เนื้อหา'), findsNothing);
+        expect(backs, 1);
+      });
+    });
+
     testWidgets('a dirty form asks first; แก้ไขต่อ stays, ทิ้ง leaves', (
       tester,
     ) async {

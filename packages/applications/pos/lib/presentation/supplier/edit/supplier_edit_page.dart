@@ -31,6 +31,9 @@ class _SupplierEditPageState extends State<SupplierEditPage> {
       TextEditingController(text: widget.supplier.name);
   late final _addressEditingController =
       TextEditingController(text: widget.supplier.address);
+  // An older supplier saved without an address can still be edited.
+  late final bool _addressRequired =
+      widget.supplier.address.trim().isNotEmpty;
   late final _phoneEditingController =
       TextEditingController(text: widget.supplier.phone);
   late final _taxIdEditingController =
@@ -126,8 +129,13 @@ class _SupplierEditPageState extends State<SupplierEditPage> {
                 textInputAction: TextInputAction.next,
                 minLines: 2,
                 maxLines: 3,
-                decoration: appFieldDecoration(context, label: 'ที่อยู่*'),
-                validator: (value) => FormValidators.required(value, 'ที่อยู่'),
+                decoration: appFieldDecoration(
+                  context,
+                  label: _addressRequired ? 'ที่อยู่*' : 'ที่อยู่',
+                ),
+                validator: (value) => _addressRequired
+                    ? FormValidators.required(value, 'ที่อยู่')
+                    : null,
               ),
             ],
           ),

@@ -3,6 +3,7 @@ import 'dart:async';
 // Flutter imports:
 import 'package:flutter/material.dart';
 import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:flutter/services.dart';
 
 // Package imports:
@@ -124,6 +125,7 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Form(
               key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -146,7 +148,6 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
                     ],
                     controller: _quantityController,
                     keyboardType: TextInputType.number,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
                     decoration: buildInputDecoration(
                       context: context,
                       labelText: 'จำนวนที่คืน',
@@ -167,11 +168,11 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
                   TextFormField(
                     inputFormatters: [
                       LengthLimitingTextInputFormatter(10),
+                      ...moneyInputFormatters,
                     ],
                     controller: _refundController,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
                     decoration: buildInputDecoration(
                       context: context,
                       labelText: 'จำนวนเงินคืน',
@@ -218,7 +219,7 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
     _viewModel.createProductReturn(
       CreateProductReturnParam(
         orderId: widget.orderId,
-        reason: _reasonController.text,
+        reason: _reasonController.text.trim(),
         items: [
           ProductReturnItemParam(
             orderItemId: widget.orderItemId,

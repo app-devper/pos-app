@@ -238,6 +238,7 @@ class _ProductAddPageState extends State<ProductAddPage> {
         controller: _costPriceEditingController,
         label: 'ราคาทุนต่อหน่วย (ค่าเริ่มต้น)',
         messageLabel: 'ราคาทุนต่อหน่วย',
+        optional: true,
       ),
       TextFormField(
         inputFormatters: [LengthLimitingTextInputFormatter(20)],
@@ -263,6 +264,7 @@ class _ProductAddPageState extends State<ProductAddPage> {
     required TextEditingController controller,
     required String label,
     required String messageLabel,
+    bool optional = false,
   }) {
     return TextFormField(
       inputFormatters: [
@@ -273,7 +275,9 @@ class _ProductAddPageState extends State<ProductAddPage> {
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       textInputAction: TextInputAction.next,
       decoration: appFieldDecoration(context, label: label),
-      validator: (value) => FormValidators.money(value, label: messageLabel),
+      validator: (value) => optional
+          ? FormValidators.optionalMoney(value, label: messageLabel)
+          : FormValidators.money(value, label: messageLabel),
     );
   }
 
@@ -301,7 +305,7 @@ class _ProductAddPageState extends State<ProductAddPage> {
       nameEn: null,
       description: _descriptionEditingController.text.trim(),
       price: double.parse(_priceEditingController.text.trim()),
-      costPrice: double.parse(_costPriceEditingController.text.trim()),
+      costPrice: double.tryParse(_costPriceEditingController.text.trim()) ?? 0,
       unit: _unitEditingController.text.trim(),
       serialNumber: _serialNumberEditingController.text.trim(),
       category: _category?.type ?? "",

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:common/localizations/localizations_delegate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +23,9 @@ class RecordingProducts implements ProductRepository {
   final created = <CreateProductParam>[];
   final updated = <ProductParam>[];
 
+  /// When set, the load waits for it: the refetch arrives late.
+  Completer<void>? gate;
+
   RecordingProducts({this.product});
 
   @override
@@ -37,7 +42,10 @@ class RecordingProducts implements ProductRepository {
   }
 
   @override
-  Future<Product?> getLocalProductById(String id) async => product;
+  Future<Product?> getLocalProductById(String id) async {
+    await gate?.future;
+    return product;
+  }
 
   @override
   Future<String> generateSerialNumber() async => 'SN-777';
@@ -183,6 +191,30 @@ void main() {
       expect(products.updated.single.minStock, 12);
     });
 
+    testWidgets('a refetch that arrives late keeps what was typed',
+        (tester) async {
+      products.gate = Completer<void>();
+      useSize(tester, const Size(800, 1200));
+      await tester.pumpWidget(app(ProductEditPage(
+        product: nav.paracetamol(),
+        onBack: () {},
+        onEdit: () {},
+        onRemove: () {},
+      )));
+      await tester.pump();
+      await tester.pump();
+
+      await enter(tester, 'ชื่อสินค้า', 'Changed');
+      products.gate!.complete();
+      await settle(tester);
+
+      expect(textOf(tester, 'ชื่อสินค้า'), 'Changed');
+      await tester.tap(find.text('ปิด'));
+      await settle(tester);
+      expect(find.text('ทิ้งการแก้ไข?'), findsOneWidget,
+          reason: 'still dirty against the first baseline');
+    });
+
     testWidgets('leaving an edited form asks first', (tester) async {
       var left = 0;
       useSize(tester, const Size(800, 1200));
@@ -263,16 +295,31 @@ void main() {
       expect(products.created.single.status, 'Active');
     });
 
-    testWidgets('price and cost of 0 or blank are refused', (tester) async {
+    testWidgets('a price of 0 or blank is refused', (tester) async {
       await pumpAdd(tester);
 
-      await fill(tester, price: '0', cost: '');
+      await fill(tester, price: '0');
       await tapAction(tester, 'เพิ่มสินค้า');
-
       expect(find.text('ราคาขายต่อหน่วยต้องมากกว่า 0'), findsOneWidget);
-      expect(find.text('กรุณากรอกราคาทุนต่อหน่วย'), findsOneWidget);
+
+      await fill(tester, price: '');
+      await tapAction(tester, 'เพิ่มสินค้า');
+      expect(find.text('กรุณากรอกราคาขายต่อหน่วย'), findsOneWidget);
       expect(products.created, isEmpty);
     });
+
+    for (final blank in ['', '0']) {
+      testWidgets('a cost of "$blank" is allowed and sent as 0',
+          (tester) async {
+        await pumpAdd(tester);
+
+        await fill(tester, cost: blank);
+        await tapAction(tester, 'เพิ่มสินค้า');
+
+        expect(find.text('กรุณากรอกราคาทุนต่อหน่วย'), findsNothing);
+        expect(products.created.single.costPrice, 0);
+      });
+    }
 
     testWidgets('decimal price and cost are allowed', (tester) async {
       await pumpAdd(tester);

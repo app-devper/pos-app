@@ -142,7 +142,13 @@ class _ProductEditPageState extends State<ProductEditPage> {
     }
   }
 
+  /// A refetch that lands after the user started typing must not overwrite
+  /// their edits: it only refreshes [_loaded], and the baseline stays.
   void _onLoaded(Product product) {
+    if (_isDirty()) {
+      setState(() => _loaded = product);
+      return;
+    }
     setState(() {
       _loaded = product;
       _category = findCategoryType(product.category);

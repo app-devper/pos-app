@@ -5,10 +5,10 @@ class FormValidators {
 
   static const int minPasswordLength = 6;
   static const int _minPhoneDigits = 9;
-  static const int _maxPhoneDigits = 10;
+  static const int _maxPhoneDigits = 15;
 
-  static final RegExp _phoneIgnored = RegExp(r'[-\s]');
-  static final RegExp _digitsOnly = RegExp(r'^\d+$');
+  static final RegExp _phoneShape = RegExp(r'^\+?[\d\s\-()]+$');
+  static final RegExp _nonDigit = RegExp(r'\D');
   static final RegExp _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
 
   static String? required(String? v, String label) {
@@ -31,6 +31,13 @@ class FormValidators {
     return amount > 0 ? null : '$labelต้องมากกว่า 0';
   }
 
+  /// Like [money], but blank is fine; otherwise it must be a finite number
+  /// of at least 0.
+  static String? optionalMoney(String? v, {required String label}) {
+    if ((v ?? '').trim().isEmpty) return null;
+    return money(v, label: label, allowZero: true);
+  }
+
   static String? wholeNumber(
     String? v, {
     required String label,
@@ -49,11 +56,11 @@ class FormValidators {
   static String? optionalPhone(String? v) {
     final text = (v ?? '').trim();
     if (text.isEmpty) return null;
-    final digits = text.replaceAll(_phoneIgnored, '');
-    final valid = _digitsOnly.hasMatch(digits) &&
-        digits.length >= _minPhoneDigits &&
-        digits.length <= _maxPhoneDigits;
-    return valid ? null : 'เบอร์โทรต้องเป็นตัวเลข 9-10 หลัก';
+    final digitCount = text.replaceAll(_nonDigit, '').length;
+    final valid = _phoneShape.hasMatch(text) &&
+        digitCount >= _minPhoneDigits &&
+        digitCount <= _maxPhoneDigits;
+    return valid ? null : 'เบอร์โทรต้องเป็นตัวเลข 9-15 หลัก';
   }
 
   static String? optionalEmail(String? v) {

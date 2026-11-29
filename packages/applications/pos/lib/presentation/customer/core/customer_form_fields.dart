@@ -11,10 +11,11 @@ import 'package:pos/domain/model/core/core.dart';
 import 'package:pos/domain/model/customer/param.dart';
 import 'package:pos/presentation/core/readable_option.dart';
 
-/// Digits, spaces and dashes: what a phone number is typed with.
+/// Digits, spaces, dashes, brackets and a plus: what a phone number is typed
+/// with.
 final _phoneFormatters = <TextInputFormatter>[
-  FilteringTextInputFormatter.allow(RegExp(r'[0-9\- ]')),
-  LengthLimitingTextInputFormatter(15),
+  FilteringTextInputFormatter.allow(RegExp(r'[0-9+()\- ]')),
+  LengthLimitingTextInputFormatter(20),
 ];
 
 /// What the customer add and edit forms hold, and how they ask for it: the

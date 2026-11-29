@@ -28,6 +28,7 @@ void showComplianceDialog(
 }) {
   showCenterDialog(
     context: context,
+    barrierDismissible: false,
     minWidth: _dialogWidth,
     maxWidth: _dialogWidth,
     minHeight: _dialogMinHeight,
