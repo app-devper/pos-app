@@ -27,3 +27,4 @@ export 'widgets/app_card.dart';
 export 'widgets/app_tag.dart';
 export 'widgets/filter_pills.dart';
 export 'widgets/figure_tile.dart';
+export 'widgets/app_form.dart';
