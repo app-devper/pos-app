@@ -7,6 +7,7 @@ import 'package:design_system/theme/app_colors.dart';
 import 'package:design_system/theme/text_styles.dart';
 
 // Project imports:
+import 'package:design_system/widgets/app_tag.dart';
 import 'package:pos/domain/model/core/core.dart';
 import 'package:pos/domain/model/product/product.dart';
 import 'package:pos/localizations/language/languages.dart';
@@ -41,7 +42,13 @@ class ProductListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return ListTile(
-      title: Text(product.name),
+      title: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(product.name)),
+          ..._categoryTag(),
+        ],
+      ),
       subtitle: Text.rich(
         _summary(context),
         style: TextStyle(color: colors.textSecondary, fontSize: 14),
@@ -53,6 +60,22 @@ class ProductListRow extends StatelessWidget {
       ),
       onTap: onTap,
     );
+  }
+
+  /// The widest a category tag is drawn; a longer name shortens.
+  static const double _tagMaxWidth = 96;
+
+  /// The product's category beside its name; none for an uncategorised one.
+  List<Widget> _categoryTag() {
+    final category = findCategoryType(product.category);
+    if (category.type == categoryTypes.first.type) return const [];
+    return [
+      const SizedBox(width: 8),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _tagMaxWidth),
+        child: AppTag(label: category.name),
+      ),
+    ];
   }
 
   TextSpan _summary(BuildContext context) {

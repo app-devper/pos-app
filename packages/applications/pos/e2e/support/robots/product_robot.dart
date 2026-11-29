@@ -11,6 +11,7 @@ import 'package:design_system/widgets/title_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Project imports:
+import 'package:pos/presentation/product/main/product_list_row.dart';
 import 'package:pos/presentation/product/edit/product_edit_page.dart';
 import 'package:pos/presentation/product/history/product_history_widget.dart';
 import 'package:pos/presentation/product/main/product_detail_widget.dart';
@@ -72,14 +73,14 @@ class ProductRobot {
         reason: 'the product list failed to load');
   }
 
-  /// The list row titled exactly [name].
+  /// The list row of the product named exactly [name]: its ListTile.
   Finder _row(String name) => find
       .descendant(
-          of: _list,
-          matching: find.byWidgetPredicate((w) =>
-              w is ListTile &&
-              w.title is Text &&
-              (w.title as Text).data == name))
+          of: find.descendant(
+              of: _list,
+              matching: find.byWidgetPredicate(
+                  (w) => w is ProductListRow && w.product.name == name)),
+          matching: find.byType(ListTile))
       .hitTestable();
 
   /// Types [name] into the list's search box, the way a user narrows a long
