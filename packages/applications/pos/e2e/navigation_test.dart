@@ -42,7 +42,7 @@ void main() {
     await shell.openProducts();
     await shell.expectScreenWithoutError(
         shell.searchField('ค้นหาสิ่งที่คุณต้องการ...'));
-    expect(find.text('เพิ่มสินค้า').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('เพิ่มสินค้า').hitTestable(), findsOneWidget);
 
     await shell.openManage();
     await shell.expectScreenWithoutError(find.text(_manageTiles.first));
