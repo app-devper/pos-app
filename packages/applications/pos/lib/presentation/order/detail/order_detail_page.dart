@@ -297,7 +297,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     _addressEditingController.text = customer?.address ?? "";
 
     AlertDialog alert = AlertDialog(
-      title: const Text("Input Customer"),
+      title: const Text("ข้อมูลลูกค้า"),
       contentPadding: const EdgeInsets.all(AppSpacing.md),
       content: SingleChildScrollView(
         child: Column(
@@ -307,7 +307,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
               context,
               _nameNode,
               _nameEditingController,
-              "Name*",
+              "ชื่อลูกค้า*",
               TextInputType.text,
               _addressNode,
             ),
@@ -318,7 +318,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
               context,
               _addressNode,
               _addressEditingController,
-              "Address*",
+              "ที่อยู่*",
               TextInputType.text,
               _viewNode,
             ),
@@ -327,13 +327,13 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       ),
       actions: <Widget>[
         TextButton(
-          child: const Text('Cancel'),
+          child: const Text('ยกเลิก'),
           onPressed: () {
             Navigator.pop(context);
           },
         ),
         TextButton(
-          child: const Text('Confirm'),
+          child: const Text('ยืนยัน'),
           onPressed: () {
             Navigator.pop(context);
             _generateReceipt(supplier);
