@@ -30,6 +30,7 @@ Future<void> pumpShell(
   String selectedId = 'home',
   ValueChanged<String>? onSelect,
   List<AppShellAction> accountMenu = const [],
+  String? accountName,
   AppShellNavigation navigation = AppShellNavigation.tabs,
   bool showDrawer = true,
   VoidCallback? onBack,
@@ -48,6 +49,7 @@ Future<void> pumpShell(
       selectedId: selectedId,
       onSelect: onSelect ?? (_) {},
       accountMenu: accountMenu,
+      accountName: accountName,
       showDrawer: showDrawer,
       onBack: onBack,
       child: const Center(child: Text('เนื้อหา')),
@@ -134,6 +136,35 @@ void main() {
       await tester.tap(find.text('ออกจากระบบ'));
       await tester.pumpAndSettle();
       expect(done, ['logout']);
+    });
+  }
+
+  for (final size in [wide, phone]) {
+    testWidgets(
+        'the account menu names who is signed in, as a header that '
+        'does nothing ($size)', (tester) async {
+      final done = <String>[];
+      await pumpShell(tester, size, accountName: 'สมชาย ใจดี', accountMenu: [
+        AppShellAction(
+            label: 'ออกจากระบบ',
+            icon: Icons.logout,
+            destructive: true,
+            onTap: () => done.add('logout')),
+      ]);
+
+      expect(find.text('สมชาย ใจดี'), findsNothing);
+      await tester.tap(find.byTooltip('บัญชี'));
+      await tester.pumpAndSettle();
+      final name = find.text('สมชาย ใจดี');
+      expect(name, findsOneWidget);
+      expect(tester.getTopLeft(name).dy,
+          lessThan(tester.getTopLeft(find.text('ออกจากระบบ')).dy));
+
+      await tester.tap(name);
+      await tester.pumpAndSettle();
+      expect(done, isEmpty);
+      expect(find.text('ออกจากระบบ'), findsOneWidget,
+          reason: 'tapping the name leaves the menu open');
     });
   }
 

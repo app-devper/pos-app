@@ -46,6 +46,7 @@ class _HomePageState extends State<HomePage> {
   /// [_sectionBack].
   Object _shownPage = Object();
   bool _isAdmin = false;
+  String? _accountName;
 
   /// Back within the current section (a product's detail to the list), or
   /// null when the section shows its first page.
@@ -70,6 +71,7 @@ class _HomePageState extends State<HomePage> {
   void _onStateChanged() {
     setState(() {
       _isAdmin = _viewModel.state.value.isAdmin;
+      _accountName = _viewModel.state.value.userName;
       final pending = _pendingSection;
       if (_isAdmin && pending != null) _show(pending);
       _pendingSection = null;
@@ -121,6 +123,7 @@ class _HomePageState extends State<HomePage> {
         onSelect: _onSelect,
         onLogout: _viewModel.logout,
         onBack: _onBack,
+        accountName: _accountName,
         child: SectionSwitcher(section: _menuEvent, child: _buildPage()),
       ),
     );

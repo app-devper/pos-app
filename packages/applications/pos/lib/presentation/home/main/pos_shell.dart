@@ -25,6 +25,9 @@ class PosShell extends StatelessWidget {
 
   /// False for a page pushed over home: a phone then shows it alone.
   final bool showDrawer;
+
+  /// Who is signed in, named at the top of the account menu once known.
+  final String? accountName;
   final Widget child;
 
   const PosShell({
@@ -35,6 +38,7 @@ class PosShell extends StatelessWidget {
     required this.onLogout,
     this.onBack,
     this.showDrawer = true,
+    this.accountName,
     required this.child,
   });
 
@@ -51,6 +55,7 @@ class PosShell extends StatelessWidget {
       selectedId: selectedId,
       onSelect: onSelect,
       onBack: onBack,
+      accountName: accountName,
       accountMenu: [
         AppShellAction(
           label: Languages.of(context).userInfoTitle,

@@ -70,6 +70,7 @@ Future<void> initPos() async {
     () => HomeViewModel(
       logoutUseCase: sl(),
       getRoleUseCase: sl(),
+      getUserInfoUseCase: sl(),
     ),
   );
 

@@ -27,6 +27,7 @@ Future<List<String>> _pumpShell(
   required bool isAdmin,
   required Size size,
   VoidCallback? onLogout,
+  String? accountName,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -40,6 +41,7 @@ Future<List<String>> _pumpShell(
       selectedId: 'home',
       onSelect: chosen.add,
       onLogout: onLogout ?? () {},
+      accountName: accountName,
       child: const Center(child: Text('เนื้อหา')),
     ),
   ));
@@ -62,6 +64,17 @@ void main() {
 
       expect(_tabLabels(tester), ['ขายสินค้า', 'รายการขาย']);
       expect(find.text('จัดการ'), findsNothing);
+    });
+
+    testWidgets('the account menu names who is signed in at $size',
+        (tester) async {
+      await _pumpShell(tester,
+          isAdmin: false, size: size, accountName: 'สมชาย ใจดี');
+
+      await tester.tap(find.byTooltip(AppShellAccountButton.tooltip));
+      await tester.pumpAndSettle();
+
+      expect(find.text('สมชาย ใจดี'), findsOneWidget);
     });
 
     testWidgets('every role can reach user info and sign out at $size',
