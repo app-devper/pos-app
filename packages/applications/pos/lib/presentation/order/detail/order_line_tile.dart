@@ -1,4 +1,5 @@
 // Flutter imports:
+import 'package:design_system/theme/color.dart';
 import 'package:flutter/material.dart';
 
 // Package imports:
@@ -219,7 +220,7 @@ class OrderLineTile extends StatelessWidget {
   /// The oversold and returned marks the line has.
   List<Widget> _marks(BuildContext context) => [
         if (line.oversoldQty > 0)
-          StatusBadge(label: _oversold, color: Colors.orange),
+          StatusBadge(label: _oversold, color: CustomColor.warning),
         if (line.returnedQty > 0)
           StatusBadge(
               label: _returned, color: AppColors.of(context).textSecondary),

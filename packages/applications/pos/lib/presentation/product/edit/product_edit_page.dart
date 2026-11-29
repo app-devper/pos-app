@@ -1,3 +1,5 @@
+import 'package:design_system/theme/radius.dart';
+import 'package:design_system/theme/color.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -124,7 +126,7 @@ class _ProductEditPageState extends State<ProductEditPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.red,
+        backgroundColor: CustomColor.error,
       ),
     );
   }
@@ -195,7 +197,7 @@ class _ProductEditPageState extends State<ProductEditPage> {
           children: <Widget>[
             Card(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -230,7 +232,7 @@ class _ProductEditPageState extends State<ProductEditPage> {
             const SizedBox(height: 16),
             Card(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -265,7 +267,7 @@ class _ProductEditPageState extends State<ProductEditPage> {
             const SizedBox(height: 16),
             Card(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -290,7 +292,7 @@ class _ProductEditPageState extends State<ProductEditPage> {
             const SizedBox(height: 16),
             Card(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -325,7 +327,7 @@ class _ProductEditPageState extends State<ProductEditPage> {
               child: const Text(
                 "ลบสินค้า",
                 style: TextStyle(
-                  color: Colors.red,
+                  color: CustomColor.error,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
@@ -341,6 +343,9 @@ class _ProductEditPageState extends State<ProductEditPage> {
     return Column(
       children: <Widget>[
         DropdownButtonFormField<ItemType>(
+          // A long option at a large text size shortens instead of
+          // overflowing the field.
+          isExpanded: true,
           validator: (value) {
             return null;
           },
@@ -403,6 +408,9 @@ class _ProductEditPageState extends State<ProductEditPage> {
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<ItemType>(
+          // A long option at a large text size shortens instead of
+          // overflowing the field.
+          isExpanded: true,
           validator: (value) {
             return null;
           },

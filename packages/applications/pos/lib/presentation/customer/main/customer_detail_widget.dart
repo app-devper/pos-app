@@ -1,4 +1,5 @@
 // Flutter imports:
+import 'package:design_system/theme/radius.dart';
 import 'package:flutter/material.dart';
 import 'package:design_system/theme/app_colors.dart';
 
@@ -116,7 +117,7 @@ class _CustomerDetailWidgetState extends State<CustomerDetailWidget>
   Widget _buildCustomerInfo(Customer customer) {
     return Card(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10.0),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Column(
         children: [

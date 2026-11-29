@@ -1,4 +1,5 @@
 // Flutter imports:
+import 'package:design_system/theme/radius.dart';
 import 'package:common/core/ext/date_ext.dart';
 import 'package:flutter/material.dart';
 
@@ -82,7 +83,7 @@ class _ReceivesWidgetState extends State<ReceivesWidget> {
                     hintText: 'ค้นหาเลขที่ใบรับสินค้า...',
                     prefixIcon: Icon(Icons.search),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.card),
                       borderSide: BorderSide.none,
                     ),
                     fillColor: AppColors.of(context).border,

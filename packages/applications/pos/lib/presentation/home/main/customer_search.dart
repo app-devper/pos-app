@@ -1,4 +1,5 @@
 // Flutter imports:
+import 'package:design_system/theme/radius.dart';
 import 'package:flutter/material.dart';
 
 // Package imports:
@@ -67,7 +68,7 @@ class _CustomerSearchState extends State<CustomerSearch> {
               hintText: 'ค้นหา...',
               prefixIcon: const Icon(Icons.search),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.card),
                 borderSide: BorderSide.none,
               ),
               fillColor: AppColors.of(context).border,

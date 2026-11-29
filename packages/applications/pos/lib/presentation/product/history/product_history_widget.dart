@@ -1,4 +1,6 @@
 // Flutter imports:
+import 'package:design_system/theme/radius.dart';
+import 'package:design_system/theme/color.dart';
 import 'package:flutter/material.dart';
 
 // Package imports:
@@ -61,7 +63,7 @@ class _ProductHistoryWidgetState extends State<ProductHistoryWidget> {
               children: [
                 Text(
                   state.error!,
-                  style: const TextStyle(color: Colors.red),
+                  style: const TextStyle(color: CustomColor.error),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
@@ -98,7 +100,7 @@ class _ProductHistoryWidgetState extends State<ProductHistoryWidget> {
         final history = items[index];
         return Card(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10.0),
+            borderRadius: BorderRadius.circular(AppRadius.card),
           ),
           child: Padding(
             padding: const EdgeInsets.all(12.0),
@@ -178,15 +180,15 @@ class _ProductHistoryWidgetState extends State<ProductHistoryWidget> {
     switch (type.toLowerCase()) {
       case 'import':
       case 'receive':
-        return Colors.green;
+        return CustomColor.success;
       case 'sale':
       case 'sold':
-        return Colors.blue;
+        return CustomColor.info;
       case 'adjust':
       case 'adjustment':
-        return Colors.orange;
+        return CustomColor.warning;
       case 'return':
-        return Colors.purple;
+        return CustomColor.font6;
       default:
         return AppColors.of(context).textSecondary;
     }

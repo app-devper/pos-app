@@ -1,3 +1,5 @@
+import 'package:design_system/theme/radius.dart';
+import 'package:design_system/theme/color.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -149,7 +151,7 @@ class _StockCountManagePageState extends State<StockCountManagePage> {
               labelText: 'หมายเหตุ',
               hintText: 'โปรดระบุหมายเหตุ (ถ้ามี)',
               border:
-                  OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
             ),
           ),
         ),
@@ -197,7 +199,7 @@ class _StockCountManagePageState extends State<StockCountManagePage> {
                                       '${item.productName} ${lotName(Languages.of(context), item.lotNumber, row: index + 1)}'),
                                   splashRadius: 20,
                                   icon: const Icon(Icons.delete,
-                                      color: Colors.red),
+                                      color: CustomColor.error),
                                   onPressed: () {
                                     _viewModel.removeItem(index);
                                   },

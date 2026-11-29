@@ -1,3 +1,4 @@
+import 'package:design_system/theme/color.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -193,6 +194,7 @@ class _ProductPriceWidgetState extends State<ProductPriceWidget> {
                       Flexible(
                         flex: 1,
                         child: DropdownButtonFormField<ItemType>(
+                          isExpanded: true,
                           validator: (value) {
                             if (value == null) {
                               return 'โปรดเลือกประเภทลูกค้า';
@@ -265,7 +267,7 @@ class _ProductPriceWidgetState extends State<ProductPriceWidget> {
                         child: const Text(
                           'ลบราคาขาย',
                           style: TextStyle(
-                            color: Colors.red,
+                            color: CustomColor.error,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),

@@ -12,6 +12,13 @@ with Flutter Hooks in its presentation layer. Hooks do not replace use cases.
 - POS/SM presentation: View -> ViewModel -> UseCase -> Repository contract.
 - UM presentation: HookWidget -> presentation hook -> UseCase -> Repository contract.
 - Design system: reusable widgets such as AppShell; no application repositories.
+  Its tokens (`AppColors` roles such as `primaryFill` and the `status*` fills,
+  `AppRadius`, `AppSpacing`) and primitives (`AppCard`, `FilterPills`,
+  `AppTag`, `FigureTile`) are the look of both apps: an app's screens use them
+  rather than Material colours, hex colours or numeric radii
+  (`test/presentation/design_tokens_test.dart` holds POS to it). `AppShell`
+  offers its sections as a sidebar (SM) or as tabs — a top bar from 850 px, a
+  bottom bar below — with an account menu (POS).
 
 Repository interfaces may be injected directly for trivial reads, but workflows
 that sequence calls or are shared across apps belong in use cases. Do not move

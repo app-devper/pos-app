@@ -1,4 +1,5 @@
 // Flutter imports:
+import 'package:design_system/theme/color.dart';
 import 'package:flutter/material.dart';
 import 'package:design_system/theme/app_colors.dart';
 
@@ -56,7 +57,7 @@ class CartItem extends StatelessWidget {
                             width: 10,
                             height: 10,
                             decoration: const BoxDecoration(
-                              color: Colors.green,
+                              color: CustomColor.success,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -276,7 +277,7 @@ class CartOrderItem extends StatelessWidget {
               child: Ink(
                 decoration: ShapeDecoration(
                   color: allowOversell
-                      ? Colors.orange[50]
+                      ? CustomColor.warning.withValues(alpha: 0.1)
                       : AppColors.of(context).surfaceSunken,
                   shape: CircleBorder(),
                 ),
@@ -285,7 +286,7 @@ class CartOrderItem extends StatelessWidget {
                       ? Icons.check_box
                       : Icons.check_box_outline_blank,
                   color: allowOversell
-                      ? Colors.orange
+                      ? CustomColor.warning
                       : AppColors.of(context).textSecondary,
                   size: 18,
                 ),
@@ -305,12 +306,12 @@ class CartOrderItem extends StatelessWidget {
               },
               child: Ink(
                 decoration: ShapeDecoration(
-                  color: Colors.red[50],
+                  color: CustomColor.error.withValues(alpha: 0.1),
                   shape: const CircleBorder(),
                 ),
                 child: const Icon(
                   Icons.remove,
-                  color: Colors.red,
+                  color: CustomColor.error,
                   size: 20,
                 ),
               ),
@@ -401,7 +402,7 @@ class CartCustomerRemoveButton extends StatelessWidget {
       tooltip: Languages.of(context).removeCustomer(customerName),
       splashRadius: 16,
       onPressed: onPressed,
-      color: Colors.red,
+      color: CustomColor.error,
       icon: const Icon(Icons.close, size: 24),
     );
   }

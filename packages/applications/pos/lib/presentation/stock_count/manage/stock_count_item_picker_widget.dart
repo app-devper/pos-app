@@ -1,4 +1,6 @@
 // Flutter imports:
+import 'package:design_system/theme/radius.dart';
+import 'package:design_system/theme/color.dart';
 import 'package:flutter/material.dart';
 import 'package:design_system/theme/app_colors.dart';
 
@@ -85,7 +87,7 @@ class _StockCountItemPickerWidgetState
               hintText: 'ค้นหาสินค้า...',
               prefixIcon: Icon(Icons.search),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.card),
                 borderSide: BorderSide.none,
               ),
               fillColor: AppColors.of(context).border,
@@ -103,7 +105,7 @@ class _StockCountItemPickerWidgetState
                   ? Center(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.cloud_off_outlined,
-                          size: 36, color: Colors.blueGrey),
+                          size: 36, color: CustomColor.disabled),
                       const SizedBox(height: 12),
                       Text(state.error!, textAlign: TextAlign.center),
                       const SizedBox(height: 12),

@@ -1,4 +1,5 @@
 // Flutter imports:
+import 'package:design_system/theme/color.dart';
 import 'package:flutter/material.dart';
 import 'package:design_system/theme/app_colors.dart';
 import 'package:flutter/services.dart';
@@ -246,7 +247,7 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
               child: const Text(
                 'ยกเลิกสินค้า',
                 style: TextStyle(
-                    color: Colors.red,
+                    color: CustomColor.error,
                     fontSize: 16,
                     fontWeight: FontWeight.bold),
               ),

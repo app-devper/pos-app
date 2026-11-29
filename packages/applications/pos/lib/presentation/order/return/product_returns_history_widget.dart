@@ -1,4 +1,6 @@
 // Flutter imports:
+import 'package:design_system/theme/radius.dart';
+import 'package:design_system/theme/color.dart';
 import 'package:flutter/material.dart';
 
 // Package imports:
@@ -67,7 +69,7 @@ class _ProductReturnsHistoryWidgetState
               if (state.error != null) {
                 return Center(
                   child: Text(state.error!,
-                      style: const TextStyle(color: Colors.red)),
+                      style: const TextStyle(color: CustomColor.error)),
                 );
               }
               if (state.items.isEmpty) {
@@ -93,7 +95,7 @@ class _ProductReturnsHistoryWidgetState
         final productReturn = items[index];
         return Card(
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card)),
           child: Padding(
             padding: const EdgeInsets.all(12.0),
             child: Column(
