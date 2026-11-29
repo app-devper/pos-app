@@ -1,16 +1,13 @@
-import 'package:design_system/theme/radius.dart';
 import 'dart:async';
 
 // Flutter imports:
 import 'package:flutter/material.dart';
-import 'package:design_system/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 
 // Package imports:
 import 'package:common/core/ext/widget_ext.dart';
-import 'package:design_system/widgets/title_bar.dart';
-
-import 'package:design_system/widgets/page_container.dart';
+import 'package:common/core/form/form_validators.dart';
+import 'package:design_system/design_system.dart';
 
 // Project imports:
 import 'package:pos/presentation/core/readable_option.dart';
@@ -18,7 +15,6 @@ import 'package:pos/container.dart';
 import 'package:pos/domain/model/product/product.dart';
 import 'package:pos/domain/model/core/core.dart';
 import 'package:pos/domain/model/product/param.dart';
-import 'package:pos/presentation/core/core_widget.dart';
 import 'product_add_view_model.dart';
 
 class ProductAddPage extends StatefulWidget {
@@ -46,13 +42,7 @@ class _ProductAddPageState extends State<ProductAddPage> {
   final _costPriceEditingController = TextEditingController();
   final _minStockEditingController = TextEditingController();
 
-  final _viewNode = FocusNode();
   final _serialNumberNode = FocusNode();
-  final _nameNode = FocusNode();
-  final _descriptionNode = FocusNode();
-  final _priceNode = FocusNode();
-  final _unitNode = FocusNode();
-  final _costPriceNode = FocusNode();
 
   late ProductAddViewModel _viewModel;
   late StreamSubscription<String> _errors;
@@ -62,10 +52,14 @@ class _ProductAddPageState extends State<ProductAddPage> {
   ItemType? _category = categoryTypes.first;
   final List<ItemType> _categories = categoryTypes;
 
-  ItemType? _status;
+  ItemType? _status = productStatus.first;
   final List<ItemType> _productStatus = productStatus;
 
   bool _loadingShown = false;
+
+  /// What the form held when it opened: it is dirty once that changes.
+  late String _baseline;
+  bool _saved = false;
 
   @override
   void initState() {
@@ -76,13 +70,29 @@ class _ProductAddPageState extends State<ProductAddPage> {
     _created = _viewModel.created.listen(_onCreated);
     _serialNumbers = _viewModel.serialNumbers.listen(_onSerialNumber);
     _viewModel.getCategories();
+    _baseline = _snapshot();
   }
+
+  String _snapshot() => [
+        _category?.type,
+        _status?.type,
+        _serialNumberEditingController.text,
+        _nameEditingController.text,
+        _descriptionEditingController.text,
+        _priceEditingController.text,
+        _unitEditingController.text,
+        _costPriceEditingController.text,
+        _minStockEditingController.text,
+      ].join('\u0000');
+
+  bool _isDirty() => !_saved && _snapshot() != _baseline;
 
   void _showError(String message) {
     showAlertDialog(context, message, () {});
   }
 
   void _onCreated(Product product) {
+    _saved = true;
     widget.onAdd();
   }
 
@@ -108,13 +118,18 @@ class _ProductAddPageState extends State<ProductAddPage> {
     _errors.cancel();
     _created.cancel();
     _serialNumbers.cancel();
-    _viewNode.dispose();
     _serialNumberNode.dispose();
-    _nameNode.dispose();
-    _descriptionNode.dispose();
-    _priceNode.dispose();
-    _costPriceNode.dispose();
-    _unitNode.dispose();
+    for (final controller in [
+      _serialNumberEditingController,
+      _nameEditingController,
+      _descriptionEditingController,
+      _priceEditingController,
+      _unitEditingController,
+      _costPriceEditingController,
+      _minStockEditingController,
+    ]) {
+      controller.dispose();
+    }
 
     _viewModel.dispose();
     super.dispose();
@@ -122,347 +137,176 @@ class _ProductAddPageState extends State<ProductAddPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return AppFormPage(
+      title: 'เพิ่มสินค้า',
+      actionLabel: 'เพิ่มสินค้า',
+      onAction: () => _viewModel.addProduct(_getProductParam()),
+      onBack: widget.onBack,
+      formKey: _formKey,
+      isDirty: _isDirty,
       children: [
-        TitleBar(
-          title: "เพิ่มสินค้า",
-          onBack: () {
-            widget.onBack();
-          },
-          action: "เพิ่มสินค้า",
-          onAction: () {
-            if (_formKey.currentState!.validate()) {
-              _viewModel.addProduct(_getProductParam());
-            }
-          },
+        AppFormSection(
+          title: 'ข้อมูลทั่วไป',
+          subtitle: 'โปรดระบุข้อมูลสินค้า',
+          children: _infoFields(),
         ),
-        const Divider(height: 1),
-        Expanded(
-          child: _buildBody(),
-        )
+        AppFormSection(
+          title: 'ข้อมูลหน่วยนับ และการจำหน่าย',
+          children: _unitFields(),
+        ),
+        AppFormSection(
+          title: 'ข้อมูลสต็อกขั้นต่ำ',
+          children: [_minStockField()],
+        ),
       ],
     );
   }
 
-  Widget _buildBody() {
-    return SingleChildScrollView(
-      child: PageContainer(
-        maxWidth: 640,
-        padding: const EdgeInsets.all(8),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: <Widget>[
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        'ข้อมูลทั่วไป',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.of(context).textPrimary,
-                        ),
-                      ),
-                      SizedBox(height: 16),
-                      Text(
-                        'โปรดระบุข้อมูลสินค้า',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: AppColors.of(context)
-                              .textPrimary
-                              .withValues(alpha: 0.6),
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      _buildFormInfo(),
-                      const SizedBox(height: 8),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        'ข้อมูลหน่วยนับ และการจำหน่าย',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.of(context).textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      _buildFormUnit(),
-                      const SizedBox(height: 8),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+  List<Widget> _infoFields() {
+    return [
+      DropdownButtonFormField<ItemType>(
+        isExpanded: true,
+        decoration: appFieldDecoration(
+          context,
+          label: 'ประเภทสินค้า',
+          hint: 'โปรดเลือกประเภทสินค้า',
+        ),
+        initialValue: _category,
+        onChanged: (value) => setState(() => _category = value),
+        items: _categories.map((value) {
+          return readableOption(value, value.name);
+        }).toList(),
+      ),
+      TextFormField(
+        inputFormatters: [LengthLimitingTextInputFormatter(50)],
+        controller: _nameEditingController,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(
+          context,
+          label: 'ชื่อสินค้า',
+          hint: 'โปรดระบุชื่อสินค้า',
+        ),
+        validator: (value) => FormValidators.required(value, 'ชื่อสินค้า'),
+      ),
+      TextFormField(
+        inputFormatters: [LengthLimitingTextInputFormatter(100)],
+        controller: _descriptionEditingController,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(
+          context,
+          label: 'คำอธิบายสินค้า',
+          hint: 'โปรดระบุคำอธิบายสินค้า',
         ),
       ),
+      DropdownButtonFormField<ItemType>(
+        isExpanded: true,
+        decoration: appFieldDecoration(
+          context,
+          label: 'การแสดงข้อมูลสินค้า',
+          hint: 'โปรดเลือกการแสดงข้อมูลสินค้า',
+        ),
+        initialValue: _status,
+        validator: (value) =>
+            value == null ? 'กรุณาเลือกการแสดงข้อมูลสินค้า' : null,
+        onChanged: (value) => setState(() => _status = value),
+        items: _productStatus.map((value) {
+          return readableOption(value, value.name);
+        }).toList(),
+      ),
+    ];
+  }
+
+  List<Widget> _unitFields() {
+    return [
+      TextFormField(
+        inputFormatters: [LengthLimitingTextInputFormatter(10)],
+        controller: _unitEditingController,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(
+          context,
+          label: 'ชื่อหน่วยนับ',
+          hint: 'โปรดระบุชื่อหน่วยนับ',
+        ),
+        validator: (value) => FormValidators.required(value, 'ชื่อหน่วยนับ'),
+      ),
+      _moneyField(
+        controller: _priceEditingController,
+        label: 'ราคาขายต่อหน่วย (ค่าเริ่มต้น)',
+        messageLabel: 'ราคาขายต่อหน่วย',
+      ),
+      _moneyField(
+        controller: _costPriceEditingController,
+        label: 'ราคาทุนต่อหน่วย (ค่าเริ่มต้น)',
+        messageLabel: 'ราคาทุนต่อหน่วย',
+      ),
+      TextFormField(
+        inputFormatters: [LengthLimitingTextInputFormatter(20)],
+        focusNode: _serialNumberNode,
+        controller: _serialNumberEditingController,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(
+          context,
+          label: 'บาร์โค้ด',
+          hint: 'โปรดระบุบาร์โค้ด',
+          suffix: IconButton(
+            tooltip: 'สร้างบาร์โค้ด',
+            icon: const Icon(Icons.auto_fix_high),
+            onPressed: _viewModel.generateSerialNumber,
+          ),
+        ),
+        validator: (value) => FormValidators.required(value, 'บาร์โค้ด'),
+      ),
+    ];
+  }
+
+  Widget _moneyField({
+    required TextEditingController controller,
+    required String label,
+    required String messageLabel,
+  }) {
+    return TextFormField(
+      inputFormatters: [
+        LengthLimitingTextInputFormatter(10),
+        ...moneyInputFormatters,
+      ],
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: TextInputAction.next,
+      decoration: appFieldDecoration(context, label: label),
+      validator: (value) => FormValidators.money(value, label: messageLabel),
     );
   }
 
-  Column _buildFormInfo() {
-    return Column(
-      children: <Widget>[
-        DropdownButtonFormField<ItemType>(
-          isExpanded: true,
-          validator: (value) {
-            return null;
-          },
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ประเภทสินค้า',
-            hintText: 'โปรดเลือกประเภทสินค้า',
-          ),
-          initialValue: _category,
-          onChanged: (value) {
-            setState(() {
-              _category = value;
-            });
-          },
-          items: _categories.map((ItemType value) {
-            return readableOption(value, value.name);
-          }).toList(),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          inputFormatters: [
-            LengthLimitingTextInputFormatter(50),
-          ],
-          focusNode: _nameNode,
-          controller: _nameEditingController,
-          keyboardType: TextInputType.text,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ชื่อสินค้า',
-            hintText: 'โปรดระบุชื่อสินค้า',
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'โปรดระบุชื่อสินค้า';
-            }
-            return null;
-          },
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          inputFormatters: [
-            LengthLimitingTextInputFormatter(100),
-          ],
-          focusNode: _descriptionNode,
-          controller: _descriptionEditingController,
-          keyboardType: TextInputType.text,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'คำอธิบายสินค้า',
-            hintText: 'โปรดระบุคำอธิบายสินค้า',
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return null;
-            }
-            return null;
-          },
-        ),
-        const SizedBox(height: 16),
-        DropdownButtonFormField<ItemType>(
-          isExpanded: true,
-          validator: (value) {
-            return null;
-          },
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'การแสดงข้อมูลสินค้า',
-            hintText: 'โปรดเลือกการแสดงข้อมูลสินค้า',
-          ),
-          initialValue: _status,
-          onChanged: (value) {
-            setState(() {
-              _status = value;
-            });
-          },
-          items: _productStatus.map((ItemType value) {
-            return readableOption(value, value.name);
-          }).toList(),
-        ),
+  /// Blank means no minimum (0); anything else must be a whole number.
+  Widget _minStockField() {
+    return TextFormField(
+      inputFormatters: [
+        LengthLimitingTextInputFormatter(10),
+        ...wholeNumberFormatters,
       ],
-    );
-  }
-
-  Column _buildFormUnit() {
-    return Column(
-      children: <Widget>[
-        TextFormField(
-          inputFormatters: [
-            LengthLimitingTextInputFormatter(10),
-          ],
-          focusNode: _unitNode,
-          controller: _unitEditingController,
-          keyboardType: TextInputType.text,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ชื่อหน่วยนับ',
-            hintText: 'โปรดระบุชื่อหน่วยนับ',
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'โปรดระบุชื่อหน่วยนับ';
-            }
-            return null;
-          },
-        ),
-        const SizedBox(height: 16),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              flex: 1,
-              child: TextFormField(
-                inputFormatters: [
-                  LengthLimitingTextInputFormatter(10),
-                ],
-                focusNode: _priceNode,
-                controller: _priceEditingController,
-                keyboardType: TextInputType.number,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                decoration: buildInputDecoration(
-                  context: context,
-                  labelText: 'ราคาขายต่อหน่วย (ค่าเริ่มต้น)',
-                  hintText: '',
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'โปรดระบุราคาขายต่อหน่วย';
-                  }
-                  if (double.tryParse(value) == null) {
-                    return 'ราคาขายต่อหน่วยต้องเป็นตัวเลขเท่านั้น';
-                  } else if (double.tryParse(value)! < 0) {
-                    return 'ราคาขายต่อหน่วยต้องมากกว่า 0';
-                  }
-                  return null;
-                },
-              ),
-            ),
-            const SizedBox(width: 16),
-            Flexible(
-              flex: 1,
-              child: TextFormField(
-                inputFormatters: [
-                  LengthLimitingTextInputFormatter(10),
-                ],
-                focusNode: _costPriceNode,
-                controller: _costPriceEditingController,
-                keyboardType: TextInputType.number,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                decoration: buildInputDecoration(
-                  context: context,
-                  labelText: 'ราคาทุนต่อหน่วย (ค่าเริ่มต้น)',
-                  hintText: '',
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'โปรดระบุราคาทุนต่อหน่วย';
-                  }
-                  if (double.tryParse(value) == null) {
-                    return 'ราคาทุนต่อหน่วยต้องเป็นตัวเลขเท่านั้น';
-                  } else if (double.tryParse(value)! < 0) {
-                    return 'ราคาทุนต่อหน่วยต้องมากกว่า 0';
-                  }
-                  return null;
-                },
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Flexible(
-                child: TextFormField(
-              inputFormatters: [
-                LengthLimitingTextInputFormatter(20),
-              ],
-              focusNode: _serialNumberNode,
-              controller: _serialNumberEditingController,
-              keyboardType: TextInputType.text,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              decoration: buildInputDecoration(
-                context: context,
-                labelText: 'บาร์โค้ด',
-                hintText: 'โปรดระบุบาร์โค้ด',
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'โปรดระบุบาร์โค้ด';
-                }
-                return null;
-              },
-            )),
-            const SizedBox(width: 16),
-            Flexible(
-              child: TextFormField(
-                inputFormatters: [
-                  LengthLimitingTextInputFormatter(10),
-                ],
-                controller: _minStockEditingController,
-                keyboardType: TextInputType.number,
-                decoration: buildInputDecoration(
-                  context: context,
-                  labelText: 'สต็อกขั้นต่ำ',
-                  hintText: '0',
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
+      controller: _minStockEditingController,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.done,
+      decoration: appFieldDecoration(context, label: 'สต็อกขั้นต่ำ', hint: '0'),
+      validator: (value) => (value ?? '').trim().isEmpty
+          ? null
+          : FormValidators.wholeNumber(value, label: 'สต็อกขั้นต่ำ'),
     );
   }
 
   CreateProductParam _getProductParam() {
-    var price = 0.0;
-    if (_priceEditingController.text.trim().isNotEmpty) {
-      price = double.parse(_priceEditingController.text);
-    }
-    var costPrice = 0.0;
-    if (_costPriceEditingController.text.trim().isNotEmpty) {
-      costPrice = double.parse(_costPriceEditingController.text);
-    }
-    final minStock = int.tryParse(_minStockEditingController.text) ?? 0;
+    final minStock = _minStockEditingController.text.trim();
     return CreateProductParam(
-      name: _nameEditingController.text,
+      name: _nameEditingController.text.trim(),
       nameEn: null,
-      description: _descriptionEditingController.text,
-      price: price,
-      costPrice: costPrice,
-      unit: _unitEditingController.text,
-      serialNumber: _serialNumberEditingController.text,
+      description: _descriptionEditingController.text.trim(),
+      price: double.parse(_priceEditingController.text.trim()),
+      costPrice: double.parse(_costPriceEditingController.text.trim()),
+      unit: _unitEditingController.text.trim(),
+      serialNumber: _serialNumberEditingController.text.trim(),
       category: _category?.type ?? "",
       status: _status?.type ?? "",
-      minStock: minStock,
+      minStock: minStock.isEmpty ? 0 : int.parse(minStock),
     );
   }
 }

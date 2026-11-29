@@ -178,7 +178,7 @@ class ProductRobot {
   }
 
   /// Fills the add form; the status is set to show the product in the shop
-  /// (the form starts with none, and selling lists only shown products).
+  /// (the form now starts shown in the shop; choosing it again is harmless).
   Future<void> fillAddForm(NewProduct product) async {
     await form.enter('ชื่อสินค้า', product.name);
     await form.choose('การแสดงข้อมูลสินค้า', _activeStatus);
