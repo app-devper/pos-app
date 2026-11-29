@@ -13,9 +13,16 @@ class Failure {
     required this.error,
   });
 
+  /// What a user reads: the message, and a server's error code after it
+  /// when there is one (servers number theirs, e.g. `UM-401-004`), for a
+  /// support desk to look up. The app's own generic codes (`INVALID`,
+  /// `NETWORK_ERROR`, …) say nothing a user can act on and are left off.
   String getMessage() {
+    if (!_serverCode.hasMatch(errorCode)) return error;
     return "$error [$errorCode]";
   }
+
+  static final _serverCode = RegExp(r'[0-9]');
 }
 
 const _networkErrorMessage = "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่";
