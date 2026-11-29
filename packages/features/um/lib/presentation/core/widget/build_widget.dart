@@ -1,3 +1,4 @@
+import 'package:design_system/widgets/app_form.dart';
 // Flutter imports:
 import 'package:flutter/material.dart';
 
@@ -14,40 +15,13 @@ void fieldFocusChange(
   FocusScope.of(context).requestFocus(nextFocus);
 }
 
+/// A form field's decoration: the form kit's one field style.
 InputDecoration buildInputDecoration(
   BuildContext context,
   String labelText, {
   Widget? suffixIcon,
-}) {
-  final colors = AppColors.of(context);
-  return InputDecoration(
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(4.0),
-      borderSide: BorderSide(
-        color: colors.surfaceSunken,
-      ),
-    ),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(4.0),
-      borderSide: BorderSide(
-        color: colors.surfaceSunken,
-      ),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(4.0),
-      borderSide: BorderSide(
-        color: colors.surfaceSunken,
-      ),
-    ),
-    focusColor: colors.textHint,
-    hoverColor: colors.surfaceSunken,
-    fillColor: colors.surfaceSunken,
-    filled: true,
-    labelText: labelText,
-    labelStyle: Theme.of(context).textTheme.bodyMedium,
-    suffixIcon: suffixIcon,
-  );
-}
+}) =>
+    appFieldDecoration(context, label: labelText, suffix: suffixIcon);
 
 SizedBox buildPasswordField(
   BuildContext context,
@@ -61,7 +35,6 @@ SizedBox buildPasswordField(
   final state = useState(true);
   return SizedBox(
     width: size.width,
-    height: 50,
     child: TextFormField(
       focusNode: focusNode,
       controller: controller,
@@ -99,7 +72,6 @@ SizedBox buildTextFormField(
   final colors = AppColors.of(context);
   return SizedBox(
     width: size.width,
-    height: 50,
     child: TextFormField(
       enabled: enabled,
       focusNode: focusNode,

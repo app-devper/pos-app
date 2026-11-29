@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 // Project imports:
 import 'package:design_system/theme/app_colors.dart';
 import 'package:design_system/theme/color.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:design_system/widgets/error_state.dart';
-import 'package:design_system/theme/theme.dart';
 import 'package:common/localizations/localizations.dart';
 import 'package:common/core/error/failure.dart';
 import 'package:common/widgets/loading_dialog.dart';
@@ -168,37 +168,11 @@ Widget buildTextFormField(
   final Size size = MediaQuery.of(context).size;
   return SizedBox(
     width: size.width,
-    height: 50,
     child: TextFormField(
       focusNode: focusNode,
       controller: controller,
       keyboardType: textInputType,
-      decoration: InputDecoration(
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4.0),
-          borderSide: BorderSide(
-            color: AppColors.of(context).surfaceSunken,
-          ),
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4.0),
-          borderSide: BorderSide(
-            color: AppColors.of(context).surfaceSunken,
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4.0),
-          borderSide: BorderSide(
-            color: AppColors.of(context).surfaceSunken,
-          ),
-        ),
-        focusColor: AppColors.of(context).textHint,
-        hoverColor: AppColors.of(context).surfaceSunken,
-        fillColor: AppColors.of(context).surfaceSunken,
-        filled: true,
-        labelText: labelText,
-        labelStyle: CustomTheme.mainTheme.textTheme.bodyMedium,
-      ),
+      decoration: appFieldDecoration(context, label: labelText),
       cursorColor: AppColors.of(context).textHint,
       onFieldSubmitted: (term) {
         fieldFocusChange(context, focusNode, nextNode);
@@ -225,32 +199,7 @@ Widget buildAddressFormField(
       controller: controller,
       keyboardType: textInputType,
       textAlignVertical: TextAlignVertical.top,
-      decoration: InputDecoration(
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4.0),
-          borderSide: BorderSide(
-            color: AppColors.of(context).surfaceSunken,
-          ),
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4.0),
-          borderSide: BorderSide(
-            color: AppColors.of(context).surfaceSunken,
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4.0),
-          borderSide: BorderSide(
-            color: AppColors.of(context).surfaceSunken,
-          ),
-        ),
-        focusColor: AppColors.of(context).textHint,
-        hoverColor: AppColors.of(context).surfaceSunken,
-        fillColor: AppColors.of(context).surfaceSunken,
-        filled: true,
-        labelText: labelText,
-        labelStyle: CustomTheme.mainTheme.textTheme.bodyMedium,
-      ),
+      decoration: appFieldDecoration(context, label: labelText),
       cursorColor: AppColors.of(context).textHint,
       onFieldSubmitted: (term) {
         fieldFocusChange(context, focusNode, nextNode);
@@ -270,38 +219,12 @@ Widget buildTextFormFieldReadOnly(
   final Size size = MediaQuery.of(context).size;
   return SizedBox(
     width: size.width,
-    height: 50,
     child: TextFormField(
       focusNode: focusNode,
       controller: controller,
       keyboardType: textInputType,
       readOnly: true,
-      decoration: InputDecoration(
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4.0),
-          borderSide: BorderSide(
-            color: AppColors.of(context).surfaceSunken,
-          ),
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4.0),
-          borderSide: BorderSide(
-            color: AppColors.of(context).surfaceSunken,
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4.0),
-          borderSide: BorderSide(
-            color: AppColors.of(context).surfaceSunken,
-          ),
-        ),
-        focusColor: AppColors.of(context).textHint,
-        hoverColor: AppColors.of(context).surfaceSunken,
-        fillColor: AppColors.of(context).surfaceSunken,
-        filled: true,
-        labelText: labelText,
-        labelStyle: CustomTheme.mainTheme.textTheme.bodyMedium,
-      ),
+      decoration: appFieldDecoration(context, label: labelText),
       cursorColor: AppColors.of(context).textHint,
       onFieldSubmitted: (term) {
         fieldFocusChange(context, focusNode, nextNode);

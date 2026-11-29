@@ -1,33 +1,21 @@
+import 'package:design_system/widgets/app_form.dart';
 // Flutter imports:
-import 'package:design_system/theme/radius.dart';
 import 'package:flutter/material.dart';
-import 'package:design_system/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 
+/// A form field's decoration: the form kit's one field style.
 InputDecoration buildInputDecoration({
   required BuildContext context,
   required String labelText,
   required String hintText,
   Widget? suffix,
-}) {
-  return InputDecoration(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-    border: OutlineInputBorder(
-      borderSide: BorderSide(color: AppColors.of(context).textSecondary),
-      borderRadius: BorderRadius.circular(AppRadius.md),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderSide: BorderSide(color: AppColors.of(context).textSecondary),
-      borderRadius: BorderRadius.circular(AppRadius.md),
-    ),
-    filled: true,
-    floatingLabelBehavior: FloatingLabelBehavior.always,
-    labelText: labelText,
-    hintText: hintText,
-    fillColor: Colors.transparent,
-    suffixIcon: suffix,
-  );
-}
+}) =>
+    appFieldDecoration(
+      context,
+      label: labelText,
+      hint: hintText.isEmpty ? null : hintText,
+      suffix: suffix,
+    );
 
 class DateFormatter extends TextInputFormatter {
   @override

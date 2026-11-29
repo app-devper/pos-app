@@ -66,22 +66,38 @@ class CustomTheme {
         side: BorderSide(color: colors.border),
       ),
     ),
+    // The form kit's field style (appFieldDecoration), so a field with no
+    // decoration of its own looks like every other.
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: colors.surfaceSunken,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderSide: BorderSide.none,
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: colors.textSecondary),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderSide: BorderSide(color: colors.textSecondary, width: 1.5),
       ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderSide: BorderSide(color: colors.statusDangerText),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderSide: BorderSide(color: colors.statusDangerText, width: 1.5),
+      ),
+      errorStyle: TextStyle(color: colors.statusDangerText),
+      floatingLabelBehavior: FloatingLabelBehavior.always,
       hintStyle: TextStyle(color: colors.textSecondary),
     ),
     filledButtonTheme: FilledButtonThemeData(
