@@ -57,7 +57,7 @@ void main() {
       await products.submitAddForm();
 
       // Assert
-      expect(products.fieldError('ชื่อสินค้า', 'โปรดระบุชื่อสินค้า'),
+      expect(products.fieldError('ชื่อสินค้า', 'กรุณากรอกชื่อสินค้า'),
           findsOneWidget);
       expect(products.addFormTitle, findsOneWidget,
           reason: 'the form should stay open, nothing saved');
