@@ -93,4 +93,6 @@ png rounded  512 "$APP/web/icons/Icon-512.png"
 png maskable 192 "$APP/web/icons/Icon-maskable-192.png"
 png maskable 512 "$APP/web/icons/Icon-maskable-512.png"
 png rounded  32  "$APP/web/favicon.png"
+# the sign-in screen's logo: the same rounded mark the launcher shows
+png rounded  256 "$APP/assets/images/logo.png"
 echo "make-icons: wrote $NAME Android mipmaps and web icons"
