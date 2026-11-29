@@ -42,9 +42,13 @@ class _SingleDotFormatter extends TextInputFormatter {
 /// The one field style of every form: the theme's filled `surfaceSunken`,
 /// card corners, a visible focus border and an error border, a label that
 /// always floats, and no fixed height so error text has room.
+///
+/// A field that sits in a row already named by its neighbour (a list tile's
+/// title) leaves [label] null and may set [dense] for a compact box.
 InputDecoration appFieldDecoration(
   BuildContext context, {
-  required String label,
+  String? label,
+  bool dense = false,
   String? hint,
   String? helper,
   Widget? suffix,
@@ -73,6 +77,13 @@ InputDecoration appFieldDecoration(
     filled: true,
     fillColor: colors.surfaceSunken,
     floatingLabelBehavior: FloatingLabelBehavior.always,
+    isDense: dense,
+    contentPadding: dense
+        ? const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.sm,
+          )
+        : null,
     border: border(none),
     enabledBorder: border(none),
     disabledBorder: border(none),

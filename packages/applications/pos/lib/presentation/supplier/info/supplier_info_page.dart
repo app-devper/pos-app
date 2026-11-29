@@ -1,3 +1,5 @@
+import 'package:design_system/theme/spacing.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -16,9 +18,10 @@ import 'package:pos/container.dart';
 import 'package:pos/domain/model/supplier/supplier.dart';
 import 'package:pos/domain/model/supplier/param.dart';
 import 'package:pos/localizations/language/languages.dart';
-import 'package:pos/presentation/constants.dart';
 import 'package:pos/presentation/supplier/info/supplier_info_state.dart';
 import 'package:pos/presentation/supplier/info/supplier_info_view_model.dart';
+
+const double _saveButtonHeight = 50;
 
 class SupplierInfoPage extends StatefulWidget {
   const SupplierInfoPage({super.key});
@@ -119,14 +122,14 @@ class _SupplierInfoPageState extends State<SupplierInfoPage> {
   Widget _buildBody(BuildContext context) {
     return SingleChildScrollView(
       child: PageContainer(
-        maxWidth: 640,
-        padding: const EdgeInsets.all(defaultPagePadding),
+        maxWidth: appFormMaxWidth,
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           children: <Widget>[
             _buildHint(),
             _buildForm(context),
             const Padding(
-              padding: EdgeInsets.only(top: defaultPagePadding),
+              padding: EdgeInsets.only(top: AppSpacing.md),
             ),
             _buildAddButton(),
           ],
@@ -143,7 +146,7 @@ class _SupplierInfoPageState extends State<SupplierInfoPage> {
         final hint = state.hint;
         if (hint == null) return const SizedBox.shrink();
         return Padding(
-          padding: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.only(top: AppSpacing.md),
           child: Text(hint, textAlign: TextAlign.center),
         );
       },
@@ -154,7 +157,7 @@ class _SupplierInfoPageState extends State<SupplierInfoPage> {
     return Column(
       children: <Widget>[
         const Padding(
-          padding: EdgeInsets.only(top: 12),
+          padding: EdgeInsets.only(top: AppSpacing.md),
         ),
         buildTextFormField(
           context,
@@ -165,7 +168,7 @@ class _SupplierInfoPageState extends State<SupplierInfoPage> {
           _addressNode,
         ),
         const Padding(
-          padding: EdgeInsets.only(top: 12),
+          padding: EdgeInsets.only(top: AppSpacing.md),
         ),
         buildAddressFormField(
           context,
@@ -176,7 +179,7 @@ class _SupplierInfoPageState extends State<SupplierInfoPage> {
           _phoneNode,
         ),
         const Padding(
-          padding: EdgeInsets.only(top: 12),
+          padding: EdgeInsets.only(top: AppSpacing.md),
         ),
         buildTextFormField(
           context,
@@ -187,7 +190,7 @@ class _SupplierInfoPageState extends State<SupplierInfoPage> {
           _taxIdNode,
         ),
         const Padding(
-          padding: EdgeInsets.only(top: 12),
+          padding: EdgeInsets.only(top: AppSpacing.md),
         ),
         buildTextFormField(
           context,
@@ -204,7 +207,7 @@ class _SupplierInfoPageState extends State<SupplierInfoPage> {
   SizedBox _buildAddButton() {
     return SizedBox(
       width: double.infinity,
-      height: 50,
+      height: _saveButtonHeight,
       child: ButtonWidget(
         key: const Key("update"),
         onClicked: () {

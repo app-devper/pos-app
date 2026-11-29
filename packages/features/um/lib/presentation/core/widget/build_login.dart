@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 // Package imports:
 import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:design_system/theme/radius.dart';
 import 'package:design_system/theme/spacing.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -14,6 +15,8 @@ import 'package:um/domain/entities/auth/system.dart';
 import 'package:um/hooks/use_app_config.dart';
 import 'package:um/hooks/use_login.dart';
 import 'package:um/hooks/use_login_with_passkey.dart';
+
+const double _logoSize = 56;
 
 /// Single-column sign-in: a small brand mark, a heading, two fields and one
 /// primary action, centred in a narrow column so the form reads the same on a
@@ -57,8 +60,8 @@ HookBuilder buildLogin(Function(System) onSuccess) {
       children: [
         Center(
           child: SizedBox(
-            width: 56,
-            height: 56,
+            width: _logoSize,
+            height: _logoSize,
             child: Image(
               image: AssetImage(config.logo),
               // A missing brand asset should not leave a hole above the
@@ -193,13 +196,6 @@ class _LoginField extends StatelessWidget {
     this.suffixIcon,
   });
 
-  OutlineInputBorder _border(Color color, double width) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.button),
-      borderSide: BorderSide(color: color, width: width),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return TextField(
@@ -211,19 +207,7 @@ class _LoginField extends StatelessWidget {
       autofillHints: autofillHints,
       onSubmitted: onSubmitted,
       cursorColor: Theme.of(context).colorScheme.primary,
-      decoration: InputDecoration(
-        labelText: label,
-        filled: true,
-        fillColor: AppColors.of(context).surfaceRaised,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.md,
-        ),
-        enabledBorder: _border(AppColors.of(context).border, 1),
-        border: _border(AppColors.of(context).border, 1),
-        focusedBorder: _border(Theme.of(context).colorScheme.primary, 1.5),
-        suffixIcon: suffixIcon,
-      ),
+      decoration: appFieldDecoration(context, label: label, suffix: suffixIcon),
     );
   }
 }

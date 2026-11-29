@@ -25,6 +25,9 @@ const _barcodeMaxLength = 20;
 const _volumeUnitDialogSize = 320.0;
 const _volumeUnitDialogHeight = 400.0;
 
+/// The tap area of the unit shown at the end of the volume field.
+const double _unitButtonSize = 40;
+
 class ProductUnitWidget extends StatefulWidget {
   /// The Product the Unit belongs to. Adding a Unit has no [unit] to read it
   /// from: it used to read `unit!.productId` and crash.
@@ -230,8 +233,8 @@ class _ProductUnitWidgetState extends State<ProductUnitWidget> {
           context,
           label: 'ปริมาณหรือน้ำหนัก',
           suffix: SizedBox(
-            width: 40,
-            height: 40,
+            width: _unitButtonSize,
+            height: _unitButtonSize,
             child: InkWell(
               onTap: _showVolumeUnitDialog,
               child: Center(

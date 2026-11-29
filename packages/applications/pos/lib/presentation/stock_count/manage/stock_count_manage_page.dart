@@ -107,22 +107,22 @@ class _StockCountManagePageState extends State<StockCountManagePage> {
       return const Center(child: CircularProgressIndicator());
     }
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.md),
       children: [
         Text(
           stockCount.countNo,
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           stockCount.getCreatedDate(),
           style: TextStyle(color: AppColors.of(context).textSecondary),
         ),
         if (stockCount.note.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           Text(stockCount.note),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
         Divider(height: 1),
         ...stockCount.items.map(
           (item) => Column(

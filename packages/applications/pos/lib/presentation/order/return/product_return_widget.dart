@@ -16,6 +16,7 @@ import 'package:pos/domain/model/product_return/param.dart';
 import 'package:pos/domain/model/sale/money.dart';
 import 'package:pos/presentation/core/core_widget.dart';
 import 'package:pos/presentation/order/return/product_return_view_model.dart';
+import 'package:design_system/theme/spacing.dart';
 
 class ProductReturnWidget extends StatefulWidget {
   final String orderId;
@@ -120,7 +121,7 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
         // Scrolls on a screen too short for the form (a phone held sideways).
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(AppSpacing.md),
             child: Form(
               key: _formKey,
               child: Column(
@@ -131,13 +132,13 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     'คืนได้สูงสุด ${widget.maxReturnable}',
                     style:
                         TextStyle(color: AppColors.of(context).textSecondary),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.md),
                   TextFormField(
                     inputFormatters: [
                       LengthLimitingTextInputFormatter(6),
@@ -162,7 +163,7 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.md),
                   TextFormField(
                     inputFormatters: [
                       LengthLimitingTextInputFormatter(10),
@@ -189,7 +190,7 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.md),
                   TextFormField(
                     inputFormatters: [
                       LengthLimitingTextInputFormatter(100),

@@ -277,6 +277,28 @@ void main() {
       expect(decoration.labelText, 'ชื่อ');
       expect(decoration.helperText, 'help');
     });
+
+    testWidgets('dense, label-less: same fill, compact box', (tester) async {
+      late InputDecoration decoration;
+      await tester.pumpWidget(
+        themed(
+          Builder(
+            builder: (context) {
+              decoration = appFieldDecoration(context, dense: true);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+
+      expect(decoration.labelText, isNull);
+      expect(decoration.isDense, true);
+      expect(decoration.fillColor, AppColors.light.surfaceSunken);
+      expect(
+        decoration.contentPadding,
+        const EdgeInsets.all(AppSpacing.sm),
+      );
+    });
   });
 
   group('input formatters', () {

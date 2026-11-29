@@ -21,6 +21,7 @@ import 'package:pos/presentation/core/dialog_widget.dart';
 import 'package:pos/presentation/customer/add/customer_add_page.dart';
 import 'package:pos/localizations/language/languages.dart';
 import 'package:pos/presentation/home/main/cart_bar.dart';
+import 'package:pos/presentation/home/main/compliance_dialog.dart';
 import 'package:pos/presentation/home/main/cart_panel.dart';
 import 'package:pos/presentation/home/main/cart_quantities.dart';
 import 'package:pos/presentation/home/main/cart_state.dart';
@@ -430,68 +431,20 @@ class _CartPageState extends State<CartPage> with WidgetsBindingObserver {
   }
 
   void _showComplianceDialog() {
-    final patientController = TextEditingController(text: _viewModel.patientId);
-    final prescriberController =
-        TextEditingController(text: _viewModel.prescriberName);
-    final pharmacistController =
-        TextEditingController(text: _viewModel.pharmacistName);
-    showCenterDialog(
-      context: context,
-      minWidth: 360,
-      maxWidth: 360,
-      minHeight: 420,
-      maxHeight: 420,
-      builder: (dialogContext) => Column(
-        children: [
-          TitleBar(
-            title: "ข้อมูลยาควบคุม",
-            onBack: () {
-              Navigator.pop(dialogContext);
-            },
-            action: "บันทึก",
-            onAction: () {
-              _viewModel.setCompliance(
-                patientId: patientController.text.trim(),
-                prescriberName: prescriberController.text.trim(),
-                pharmacistName: pharmacistController.text.trim(),
-              );
-              Navigator.pop(dialogContext);
-            },
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  TextField(
-                    controller: patientController,
-                    decoration: const InputDecoration(
-                      labelText: 'ชื่อ/รหัสผู้ป่วย',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: prescriberController,
-                    decoration: const InputDecoration(
-                      labelText: 'ชื่อแพทย์ผู้สั่งยา',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: pharmacistController,
-                    decoration: const InputDecoration(
-                      labelText: 'ชื่อเภสัชกรผู้จ่ายยา',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+    showComplianceDialog(
+      context,
+      patientId: _viewModel.patientId,
+      prescriberName: _viewModel.prescriberName,
+      pharmacistName: _viewModel.pharmacistName,
+      onSaved: ({
+        required patientId,
+        required prescriberName,
+        required pharmacistName,
+      }) =>
+          _viewModel.setCompliance(
+        patientId: patientId,
+        prescriberName: prescriberName,
+        pharmacistName: pharmacistName,
       ),
     );
   }

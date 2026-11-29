@@ -33,6 +33,7 @@ import 'order_detail_header.dart';
 import 'order_detail_state.dart';
 import 'order_line_tile.dart';
 import 'order_detail_view_model.dart';
+import 'package:design_system/theme/spacing.dart';
 
 class OrderDetailPage extends StatefulWidget {
   final String orderId;
@@ -297,30 +298,32 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
 
     AlertDialog alert = AlertDialog(
       title: const Text("Input Customer"),
-      contentPadding: const EdgeInsets.all(16.0),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          buildTextFormField(
-            context,
-            _nameNode,
-            _nameEditingController,
-            "Name*",
-            TextInputType.text,
-            _addressNode,
-          ),
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
-          ),
-          buildAddressFormField(
-            context,
-            _addressNode,
-            _addressEditingController,
-            "Address*",
-            TextInputType.text,
-            _viewNode,
-          ),
-        ],
+      contentPadding: const EdgeInsets.all(AppSpacing.md),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            buildTextFormField(
+              context,
+              _nameNode,
+              _nameEditingController,
+              "Name*",
+              TextInputType.text,
+              _addressNode,
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: AppSpacing.md),
+            ),
+            buildAddressFormField(
+              context,
+              _addressNode,
+              _addressEditingController,
+              "Address*",
+              TextInputType.text,
+              _viewNode,
+            ),
+          ],
+        ),
       ),
       actions: <Widget>[
         TextButton(

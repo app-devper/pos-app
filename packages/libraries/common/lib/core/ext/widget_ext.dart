@@ -33,8 +33,8 @@ void showAlertDialog(
   AlertDialog alert = AlertDialog(
     title: Text(
       localizations.errorTitle,
-      style: const TextStyle(
-        color: Colors.black,
+      style: TextStyle(
+        color: AppColors.of(context).textPrimary,
         fontSize: 16,
         fontWeight: FontWeight.bold,
       ),
@@ -42,8 +42,8 @@ void showAlertDialog(
     titlePadding: const EdgeInsets.fromLTRB(24.0, 20.0, 24.0, 0.0),
     content: Text(
       message,
-      style: const TextStyle(
-        color: Colors.black,
+      style: TextStyle(
+        color: AppColors.of(context).textPrimary,
         fontSize: 16,
         fontWeight: FontWeight.normal,
       ),
@@ -54,7 +54,7 @@ void showAlertDialog(
         child: Text(
           localizations.okBtn,
           style: TextStyle(
-            color: CustomColor.font1,
+            color: AppColors.of(context).textPrimary,
             fontSize: 16,
             fontWeight: FontWeight.bold,
           ),
@@ -88,8 +88,8 @@ void showConfirmDialog(
   AlertDialog alert = AlertDialog(
     title: Text(
       localizations.warningTitle,
-      style: const TextStyle(
-        color: Colors.black,
+      style: TextStyle(
+        color: AppColors.of(context).textPrimary,
         fontSize: 16,
         fontWeight: FontWeight.bold,
       ),
@@ -97,9 +97,9 @@ void showConfirmDialog(
     titlePadding: const EdgeInsets.fromLTRB(24.0, 20.0, 24.0, 0.0),
     content: Text(
       message,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamily: "Sarabun",
-        color: Colors.black,
+        color: AppColors.of(context).textPrimary,
         fontSize: 16,
         fontWeight: FontWeight.normal,
       ),
@@ -123,7 +123,7 @@ void showConfirmDialog(
         child: Text(
           localizations.confirmBtn,
           style: TextStyle(
-            color: CustomColor.font1,
+            color: AppColors.of(context).textPrimary,
             fontSize: 16,
             fontWeight: FontWeight.bold,
           ),
