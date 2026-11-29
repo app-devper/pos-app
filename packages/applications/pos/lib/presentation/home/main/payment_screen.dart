@@ -378,12 +378,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final received = (!_isInput && amount.isEmpty)
         ? Text("฿${formatDouble(widget.amount)}",
             style: AppText.money(TextStyle(
-                fontSize: 24,
+                fontSize: tight ? 20 : 24,
                 color: AppColors.of(context).textSecondary,
                 fontWeight: FontWeight.bold)))
         : Text("฿$amount",
-            style: AppText.money(
-                const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)));
+            style: AppText.money(TextStyle(
+                fontSize: tight ? 20 : 24, fontWeight: FontWeight.bold)));
     final label = Text(title,
         style:
             TextStyle(fontSize: tight ? 16 : 20, fontWeight: FontWeight.bold));
@@ -447,7 +447,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             fit: BoxFit.scaleDown,
             child: Text(amount,
                 style: AppText.money(TextStyle(
-                    fontSize: emphasised ? (tight ? 26 : 32) : (tight ? 20 : 24),
+                    fontSize: emphasised ? (tight ? 22 : 32) : (tight ? 20 : 24),
                     color: AppColors.of(context).textPrimary,
                     fontWeight: FontWeight.bold))),
           ),
