@@ -1,4 +1,6 @@
 // Flutter imports:
+import 'package:design_system/theme/radius.dart';
+import 'package:design_system/theme/color.dart';
 import 'package:flutter/material.dart';
 
 // Package imports:
@@ -146,9 +148,9 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
   }
 
   Widget _buildProductInfo(Product product) {
-    Color colorStatus = Colors.green;
+    Color colorStatus = CustomColor.success;
     if (product.status == productStatusInactive) {
-      colorStatus = Colors.red;
+      colorStatus = CustomColor.error;
     }
     final drugInfo = product.drugInfo;
     return SingleChildScrollView(
@@ -156,7 +158,7 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
         children: [
           Card(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10.0),
+              borderRadius: BorderRadius.circular(AppRadius.card),
             ),
             child: Column(
               children: [
@@ -186,7 +188,7 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
                           child: const Text(
                             'ล้างค่าขายก่อน',
                             style: TextStyle(
-                              color: Colors.red,
+                              color: CustomColor.error,
                               fontSize: 14,
                             ),
                           ),
@@ -204,7 +206,7 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
           if (product.drugRegistrations.isNotEmpty)
             Card(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10.0),
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -229,7 +231,7 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
           if (drugInfo != null)
             Card(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10.0),
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -330,7 +332,7 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
         final unit = product.units[index];
         return Card(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10.0),
+            borderRadius: BorderRadius.circular(AppRadius.card),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
@@ -452,7 +454,7 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
         final prices = product.getProductPricesUnit(unit.id);
         return Card(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10.0),
+            borderRadius: BorderRadius.circular(AppRadius.card),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16.0),

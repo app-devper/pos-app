@@ -1,3 +1,4 @@
+import 'package:design_system/theme/color.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -451,7 +452,7 @@ class _ProductStockWidgetState extends State<ProductStockWidget> {
                         child: const Text(
                           'ลบสต็อกสินค้า',
                           style: TextStyle(
-                            color: Colors.red,
+                            color: CustomColor.error,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),

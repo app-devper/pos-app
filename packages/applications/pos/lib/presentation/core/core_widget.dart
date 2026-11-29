@@ -1,4 +1,5 @@
 // Flutter imports:
+import 'package:design_system/theme/radius.dart';
 import 'package:flutter/material.dart';
 import 'package:design_system/theme/app_colors.dart';
 import 'package:flutter/services.dart';
@@ -13,11 +14,11 @@ InputDecoration buildInputDecoration({
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     border: OutlineInputBorder(
       borderSide: BorderSide(color: AppColors.of(context).textSecondary),
-      borderRadius: BorderRadius.circular(8.0),
+      borderRadius: BorderRadius.circular(AppRadius.md),
     ),
     enabledBorder: OutlineInputBorder(
       borderSide: BorderSide(color: AppColors.of(context).textSecondary),
-      borderRadius: BorderRadius.circular(8.0),
+      borderRadius: BorderRadius.circular(AppRadius.md),
     ),
     filled: true,
     floatingLabelBehavior: FloatingLabelBehavior.always,

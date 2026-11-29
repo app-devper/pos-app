@@ -1,3 +1,5 @@
+import 'package:design_system/theme/radius.dart';
+import 'package:design_system/theme/color.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -155,7 +157,7 @@ class _CustomerEditPageState extends State<CustomerEditPage> {
           children: <Widget>[
             Card(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -193,7 +195,7 @@ class _CustomerEditPageState extends State<CustomerEditPage> {
               child: const Text(
                 "ลบลูกค้า",
                 style: TextStyle(
-                  color: Colors.red,
+                  color: CustomColor.error,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
@@ -211,6 +213,7 @@ class _CustomerEditPageState extends State<CustomerEditPage> {
       child: Column(
         children: <Widget>[
           DropdownButtonFormField<ItemType>(
+            isExpanded: true,
             validator: (value) {
               return value == null ? 'โปรดเลือกประเภทลูกค้า' : null;
             },

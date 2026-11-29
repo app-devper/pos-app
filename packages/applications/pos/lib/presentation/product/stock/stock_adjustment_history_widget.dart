@@ -1,4 +1,6 @@
 // Flutter imports:
+import 'package:design_system/theme/radius.dart';
+import 'package:design_system/theme/color.dart';
 import 'package:flutter/material.dart';
 
 // Project imports:
@@ -59,7 +61,7 @@ class _StockAdjustmentHistoryWidgetState
               children: [
                 Text(
                   state.error!,
-                  style: const TextStyle(color: Colors.red),
+                  style: const TextStyle(color: CustomColor.error),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
@@ -97,7 +99,7 @@ class _StockAdjustmentHistoryWidgetState
         final isIncrease = adjustment.delta > 0;
         return Card(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10.0),
+            borderRadius: BorderRadius.circular(AppRadius.card),
           ),
           child: Padding(
             padding: const EdgeInsets.all(12.0),
@@ -109,7 +111,7 @@ class _StockAdjustmentHistoryWidgetState
                   children: [
                     StatusBadge(
                       label: adjustment.reason,
-                      color: isIncrease ? Colors.green : Colors.red,
+                      color: isIncrease ? CustomColor.success : CustomColor.error,
                     ),
                     Text(
                       adjustment.getCreatedDate(),

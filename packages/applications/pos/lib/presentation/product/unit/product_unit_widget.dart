@@ -1,3 +1,4 @@
+import 'package:design_system/theme/color.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -397,7 +398,7 @@ class _ProductUnitWidgetState extends State<ProductUnitWidget> {
                         child: Text(
                           'ลบหน่วยนับ ${widget.unit!.unit}',
                           style: const TextStyle(
-                            color: Colors.red,
+                            color: CustomColor.error,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),

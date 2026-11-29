@@ -233,9 +233,10 @@ final mainDialogs = <String, Screen>{
 /// a dialog, and lets its loads and animations run for a second.
 Future<void> showScreen(WidgetTester tester, Widget screen,
     {required bool isDialog,
-    LocalizationsDelegate<Languages> languages = englishLanguages}) async {
+    LocalizationsDelegate<Languages> languages = englishLanguages,
+    bool dark = false}) async {
   await tester.pumpWidget(MaterialApp(
-    theme: CustomTheme.mainTheme,
+    theme: dark ? CustomTheme.darkTheme : CustomTheme.mainTheme,
     localizationsDelegates: [
       CommonLocalizationsDelegate(),
       languages,

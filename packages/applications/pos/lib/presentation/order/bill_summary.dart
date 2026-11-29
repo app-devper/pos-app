@@ -19,6 +19,8 @@ String costAndProfitText({required double cost, required double profit}) =>
 /// The foot of the bills list and of a bill, a raised surface under a top
 /// border: its total, emphasised, and for an admin its cost and profit.
 class BillSummary extends StatelessWidget {
+  static const double _shadowAlpha = 0.12;
+
   final double total;
   final double totalCost;
   final bool showCost;
@@ -40,9 +42,12 @@ class BillSummary extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.of(context).surfaceRaised,
         border: Border(top: BorderSide(color: theme.dividerColor)),
-        boxShadow: const [
+        // Raised over the list it closes: a soft shadow above.
+        boxShadow: [
           BoxShadow(
-              color: Color(0x1F000000), blurRadius: 8, offset: Offset(0, -2)),
+              color: Colors.black.withValues(alpha: _shadowAlpha),
+              blurRadius: 8,
+              offset: const Offset(0, -2)),
         ],
       ),
       // The surface reaches the screen's edge; its rows keep clear of the

@@ -1,3 +1,4 @@
+import 'package:design_system/theme/radius.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -131,7 +132,7 @@ class _CustomerAddPageState extends State<CustomerAddPage> {
           children: <Widget>[
             Card(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -175,6 +176,7 @@ class _CustomerAddPageState extends State<CustomerAddPage> {
       child: Column(
         children: <Widget>[
           DropdownButtonFormField<ItemType>(
+            isExpanded: true,
             validator: (value) {
               return value == null ? 'โปรดเลือกประเภทลูกค้า' : null;
             },

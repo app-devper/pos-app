@@ -1,4 +1,5 @@
 // Flutter imports:
+import 'package:design_system/theme/color.dart';
 import 'package:flutter/material.dart';
 
 // Package imports:
@@ -49,7 +50,7 @@ class StockCountDetailLine extends StatelessWidget {
           fontWeight: FontWeight.bold,
           color: delta == 0
               ? AppColors.of(context).textSecondary
-              : (delta > 0 ? Colors.green : Colors.red),
+              : (delta > 0 ? CustomColor.success : CustomColor.error),
         ),
       ),
     );

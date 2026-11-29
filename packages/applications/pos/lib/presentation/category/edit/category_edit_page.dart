@@ -1,3 +1,4 @@
+import 'package:design_system/theme/radius.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -229,19 +230,19 @@ class _CategoryEditPageState extends State<CategoryEditPage> {
         keyboardType: textInputType,
         decoration: InputDecoration(
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(4.0),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             borderSide: BorderSide(
               color: AppColors.of(context).surfaceSunken,
             ),
           ),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(4.0),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             borderSide: BorderSide(
               color: AppColors.of(context).surfaceSunken,
             ),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(4.0),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             borderSide: BorderSide(
               color: AppColors.of(context).surfaceSunken,
             ),

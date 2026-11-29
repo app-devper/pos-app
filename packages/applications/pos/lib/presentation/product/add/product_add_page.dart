@@ -1,3 +1,4 @@
+import 'package:design_system/theme/radius.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -154,7 +155,7 @@ class _ProductAddPageState extends State<ProductAddPage> {
             children: <Widget>[
               Card(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -189,7 +190,7 @@ class _ProductAddPageState extends State<ProductAddPage> {
               const SizedBox(height: 16),
               Card(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -222,6 +223,7 @@ class _ProductAddPageState extends State<ProductAddPage> {
     return Column(
       children: <Widget>[
         DropdownButtonFormField<ItemType>(
+          isExpanded: true,
           validator: (value) {
             return null;
           },
@@ -284,6 +286,7 @@ class _ProductAddPageState extends State<ProductAddPage> {
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<ItemType>(
+          isExpanded: true,
           validator: (value) {
             return null;
           },

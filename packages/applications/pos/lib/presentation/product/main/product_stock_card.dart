@@ -1,4 +1,5 @@
 // Flutter imports:
+import 'package:design_system/theme/radius.dart';
 import 'package:flutter/material.dart';
 
 // Package imports:
@@ -48,7 +49,7 @@ class ProductStockCard extends StatelessWidget {
     final total = stocks.fold(0, (sum, stock) => sum + stock.quantity);
     return Card(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10.0),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16.0),

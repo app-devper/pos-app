@@ -1,3 +1,4 @@
+import 'package:design_system/theme/color.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -111,7 +112,7 @@ class _ScannerPageState extends State<ScannerPage> {
       key: _qrKey,
       onQRViewCreated: _onQRViewCreated,
       overlay: QrScannerOverlayShape(
-          borderColor: Colors.red,
+          borderColor: CustomColor.error,
           borderRadius: 10,
           borderLength: 30,
           borderWidth: 10,

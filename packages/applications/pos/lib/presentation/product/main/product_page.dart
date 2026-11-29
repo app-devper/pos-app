@@ -1,3 +1,4 @@
+import 'package:design_system/theme/color.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -95,7 +96,7 @@ class _ProductsPageState extends State<ProductsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.red,
+        backgroundColor: CustomColor.error,
       ),
     );
   }

@@ -1,4 +1,5 @@
 // Flutter imports:
+import 'package:design_system/theme/radius.dart';
 import 'package:flutter/material.dart';
 
 /// The stock adjustment's choice: add stock (เพิ่มสต็อก) or take it
@@ -20,7 +21,7 @@ class StockDirectionToggle extends StatelessWidget {
     return ToggleButtons(
       isSelected: [isIncrease, !isIncrease],
       onPressed: (index) => onChanged(index == 0),
-      borderRadius: BorderRadius.circular(8.0),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       children: const [_Side('เพิ่มสต็อก'), _Side('ลดสต็อก')],
     );
   }
