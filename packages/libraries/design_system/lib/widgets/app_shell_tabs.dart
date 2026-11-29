@@ -33,6 +33,7 @@ class AppShellTabsFrame extends StatelessWidget {
   final String selectedId;
   final ValueChanged<String> onSelect;
   final List<AppShellAction> accountMenu;
+  final String? accountName;
   final List<Widget> actions;
   final Widget? floatingActionButton;
   final bool isMobile;
@@ -45,6 +46,7 @@ class AppShellTabsFrame extends StatelessWidget {
     required this.selectedId,
     required this.onSelect,
     required this.accountMenu,
+    this.accountName,
     required this.actions,
     required this.floatingActionButton,
     required this.isMobile,
@@ -116,7 +118,10 @@ class _TopTabs extends StatelessWidget {
           ),
           ...frame.actions,
           if (frame.accountMenu.isNotEmpty)
-            AppShellAccountButton(actions: frame.accountMenu),
+            AppShellAccountButton(
+              actions: frame.accountMenu,
+              name: frame.accountName,
+            ),
         ],
       ),
     );
@@ -143,6 +148,7 @@ class _BottomTabs extends StatelessWidget {
             Expanded(
               child: AppShellAccountButton(
                 actions: frame.accountMenu,
+                name: frame.accountName,
                 compact: true,
               ),
             ),
@@ -251,10 +257,15 @@ class AppShellAccountButton extends StatelessWidget {
   final List<AppShellAction> actions;
   final bool compact;
 
+  /// Who is signed in: the menu's first line, which does nothing when
+  /// tapped. Null leaves it out.
+  final String? name;
+
   const AppShellAccountButton({
     super.key,
     required this.actions,
     this.compact = false,
+    this.name,
   });
 
   @override
@@ -264,6 +275,10 @@ class AppShellAccountButton extends StatelessWidget {
       tooltip: tooltip,
       onSelected: (action) => action.onTap(),
       itemBuilder: (context) => [
+        if (name case final name?) ...[
+          _AccountNameHeader(child: _nameHeader(name, colors)),
+          const PopupMenuDivider(),
+        ],
         for (final action in actions)
           _AccountMenuItem(value: action, child: _item(action, colors)),
       ],
@@ -273,6 +288,25 @@ class AppShellAccountButton extends StatelessWidget {
       ),
     );
   }
+
+  Widget _nameHeader(String name, AppColors colors) => Row(
+        children: [
+          Icon(Icons.person_outline, size: 20, color: colors.textSecondary),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: colors.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      );
 
   Widget _item(AppShellAction action, AppColors colors) {
     final color = action.destructive ? CustomColor.error : colors.textPrimary;
@@ -318,6 +352,41 @@ class AppShellAccountButton extends StatelessWidget {
 /// An account action read as a plain button. Flutter web writes a
 /// menuitem's name as an aria-label only, which a find by text in the page
 /// (an end-to-end driver's) cannot read; a button's name it writes as text.
+/// The account menu's first line: who is signed in. Not an item, so it
+/// takes no tap and is read out as a heading, not a disabled button.
+class _AccountNameHeader extends PopupMenuEntry<AppShellAction> {
+  final Widget child;
+
+  const _AccountNameHeader({required this.child});
+
+  @override
+  double get height => kMinInteractiveDimension;
+
+  @override
+  bool represents(AppShellAction? value) => false;
+
+  @override
+  State<_AccountNameHeader> createState() => _AccountNameHeaderState();
+}
+
+class _AccountNameHeaderState extends State<_AccountNameHeader> {
+  @override
+  Widget build(BuildContext context) => Semantics(
+        header: true,
+        container: true,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: widget.height),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: widget.child,
+            ),
+          ),
+        ),
+      );
+}
+
 class _AccountMenuItem extends PopupMenuItem<AppShellAction> {
   const _AccountMenuItem({super.value, required super.child});
 

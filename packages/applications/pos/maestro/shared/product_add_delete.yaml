@@ -20,12 +20,7 @@ env:
 - extendedWaitUntil:
     visible: "${PRODUCT_NAME}.*"
     timeout: 15000
-# The narrow layout keeps the add entry in the list's menu.
-- runFlow:
-    when:
-      true: ${LAYOUT == 'narrow'}
-    commands:
-      - tapOn: "คำสั่งเพิ่มเติม"
+# The add button sits beside the list's search on every layout.
 - tapOn: "เพิ่มสินค้า"
 # The form fills in its category once the categories have loaded, and
 # what was typed before that is lost: wait for it.
@@ -64,11 +59,27 @@ env:
 - inputText: 94${RUN_ID}0001
 - runFlow: steps/hide_keyboard.yaml
 - takeScreenshot: add-form
-# The form's title and its action both read เพิ่มสินค้า; the action is the
-# one right of the other.
-- tapOn:
-    text: "เพิ่มสินค้า"
-    rightOf: "เพิ่มสินค้า"
+# The form's title and its action both read เพิ่มสินค้า. On a phone the
+# action is the one right of the title. A wide screen keeps the list, and
+# its add button, beside the form: rightOf would anchor on that button and
+# hit the title. There the title is found right of the bar's ปิด, and the
+# action right of the title. (index does not follow the screen's order.)
+- runFlow:
+    when:
+      true: ${LAYOUT == 'wide'}
+    commands:
+      - tapOn:
+          text: "เพิ่มสินค้า"
+          rightOf:
+            text: "เพิ่มสินค้า"
+            rightOf: "ปิด"
+- runFlow:
+    when:
+      true: ${LAYOUT == 'narrow'}
+    commands:
+      - tapOn:
+          text: "เพิ่มสินค้า"
+          rightOf: "เพิ่มสินค้า"
 - evalScript: ${output.productCount = '0'}
 - repeat:
     times: 15

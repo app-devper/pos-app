@@ -31,6 +31,12 @@ build_apk() {
     || die "no JDK 17 found (/usr/libexec/java_home -v 17); install one or set E2E_JDK17_HOME"
   defines="$(printf 'ENV=e2e-local' | base64)"
   (cd "$APP_DIR" && fvm flutter pub get >/dev/null)
+  # gradlew is git-ignored: a fresh checkout has none until Flutter writes
+  # the Android project's Gradle files.
+  if [ ! -x "$APP_DIR/android/gradlew" ]; then
+    (cd "$APP_DIR" && JAVA_HOME="$jdk" fvm flutter build apk --config-only) >&2
+  fi
+  [ -x "$APP_DIR/android/gradlew" ] || die "no android/gradlew after flutter build apk --config-only"
   (cd "$APP_DIR/android" && JAVA_HOME="$jdk" ./gradlew --quiet app:assembleDebug \
     "-Pdart-defines=$defines" -Ptarget-platform=android-arm64) >&2
   [ -f "$GRADLE_APK" ] || die "the build left no $GRADLE_APK"

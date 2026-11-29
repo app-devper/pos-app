@@ -7,7 +7,9 @@ import 'package:common/core/state/view_state.dart';
 
 // Package imports:
 import 'package:um/domain/entities/auth/role.dart';
+import 'package:um/domain/entities/user/user.dart';
 import 'package:um/domain/usecase/auth_use_cases.dart';
+import 'package:um/domain/usecase/user_use_cases.dart';
 
 // Project imports:
 import 'home_state.dart';
@@ -16,9 +18,14 @@ class HomeViewModel {
   final GetRoleUseCase getRoleUseCase;
   final LogoutUseCase logoutUseCase;
 
+  /// Reads who is signed in, for the account menu. Without it the menu
+  /// names no one.
+  final GetUserInfoUseCase? getUserInfoUseCase;
+
   HomeViewModel({
     required this.getRoleUseCase,
     required this.logoutUseCase,
+    this.getUserInfoUseCase,
   });
 
   final _state = ViewState<HomeState>(const HomeState());
@@ -31,8 +38,28 @@ class HomeViewModel {
 
   Stream<void> get loggedOut => _loggedOut.stream;
 
+  /// The role only: AdminOnly gates on it and wants no other writes.
   Future<void> prepareData() async {
     await getRole();
+  }
+
+  /// Who is signed in, for the account menu. A profile that cannot be read
+  /// leaves the menu naming no one; the shell still works.
+  Future<void> loadAccountName() async {
+    final useCase = getUserInfoUseCase;
+    if (useCase == null) return;
+    try {
+      final name = _displayName(await useCase());
+      _state.value = _state.value.copyWith(userName: name);
+    } on Exception catch (_) {}
+  }
+
+  static String _displayName(User user) {
+    final full = [user.firstName, user.lastName]
+        .map((part) => part?.trim() ?? '')
+        .where((part) => part.isNotEmpty)
+        .join(' ');
+    return full.isEmpty ? user.username : full;
   }
 
   Future<void> getRole() async {

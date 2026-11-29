@@ -21,12 +21,8 @@ appId: app.devper.pos
 - extendedWaitUntil:
     visible: "ค้นหาสิ่งที่คุณต้องการ\\.\\.\\."
     timeout: 15000
-# The wide layout shows the add button; the narrow one keeps it in a menu.
-- runFlow:
-    when:
-      true: ${LAYOUT == 'wide'}
-    commands:
-      - assertVisible: "เพิ่มสินค้า"
+# Every layout shows the add button beside the list's search.
+- assertVisible: "เพิ่มสินค้า"
 - runFlow:
     file: steps/open_screen.yaml
     env:

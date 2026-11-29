@@ -170,6 +170,27 @@ void main() {
       expect(vm.items.value, hasLength(3));
     });
 
+    // A shop with many sold-out products would otherwise scroll past them
+    // to find what it can sell.
+    test('products with stock come before sold-out ones, each in its order',
+        () async {
+      final vm = ProductSearchViewModel(
+          productRepo: _Repository([
+        sellingProduct('a', name: 'A out', quantity: 0),
+        sellingProduct('b', name: 'B in', quantity: 4),
+        sellingProduct('c', name: 'C out', quantity: 0),
+        sellingProduct('d', name: 'D in', quantity: 1),
+        sellingProduct('e', name: 'E oversold', quantity: -2),
+      ]));
+      await vm.prepareData();
+
+      expect([for (final i in vm.items.value!) i.name],
+          ['B in', 'D in', 'A out', 'C out', 'E oversold']);
+
+      vm.searchProduct('out');
+      expect([for (final i in vm.items.value!) i.name], ['A out', 'C out']);
+    });
+
     test('a reload keeps the chosen category', () async {
       final vm = ProductSearchViewModel(productRepo: _Repository(products));
       await vm.prepareData();

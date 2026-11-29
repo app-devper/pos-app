@@ -49,6 +49,8 @@ class _AdminShellState extends State<_AdminShell> {
   void initState() {
     super.initState();
     _loggedOut = _viewModel.loggedOut.listen(_onLoggedOut);
+    // The role is AdminOnly's to check; this shell wants only the name.
+    _viewModel.loadAccountName();
   }
 
   void _onLoggedOut(void _) {
@@ -66,12 +68,17 @@ class _AdminShellState extends State<_AdminShell> {
 
   @override
   Widget build(BuildContext context) {
-    return PosShell(
-      isAdmin: true,
-      selectedId: MenuEvent.database.name,
-      onSelect: _openSection,
-      onLogout: _viewModel.logout,
-      showDrawer: false,
+    return ValueListenableBuilder(
+      valueListenable: _viewModel.state,
+      builder: (context, state, child) => PosShell(
+        isAdmin: true,
+        selectedId: MenuEvent.database.name,
+        onSelect: _openSection,
+        onLogout: _viewModel.logout,
+        showDrawer: false,
+        accountName: state.userName,
+        child: child!,
+      ),
       child: widget.child,
     );
   }

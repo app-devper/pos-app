@@ -75,8 +75,9 @@ void main() {
     expect(_button('เพิ่มลูกค้า'), findsOneWidget);
   });
 
-  testWidgets('the products pane asks for a product under its menu',
-      (tester) async {
+  testWidgets(
+      'the products pane asks for a product under its menu; '
+      'adding one is the button beside the list\'s search', (tester) async {
     // Arrange
     final catalogue = products.Catalogue([products.paracetamol()]);
     sl.registerFactory(() => ProductViewModel(productRepo: catalogue));
@@ -87,6 +88,8 @@ void main() {
 
     // Assert
     expect(find.text('เลือกสินค้าเพื่อดูรายละเอียด'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'เพิ่มสินค้า'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'ส่งออกสินค้า'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'เพิ่มสินค้า'), findsNothing);
+    expect(find.byTooltip('เพิ่มสินค้า'), findsOneWidget);
   });
 }

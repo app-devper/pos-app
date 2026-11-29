@@ -123,6 +123,16 @@ class _ProductsWidgetState extends State<ProductsWidget> {
               icon: Icon(_sortBalance ? Icons.sort : Icons.balance),
               color: Theme.of(context).colorScheme.primary,
             ),
+            // The list's main action, in sight on every screen size.
+            IconButton.filled(
+              tooltip: Languages.of(context).productAddTitle,
+              onPressed: widget.onAdd,
+              icon: const Icon(Icons.add),
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.of(context).primaryFill,
+                foregroundColor: AppColors.of(context).onPrimaryFill,
+              ),
+            ),
             const SizedBox(width: 8),
             if (isMobile) ...[
               MoreCommandsButton(onPressed: () => widget.onMenu()),

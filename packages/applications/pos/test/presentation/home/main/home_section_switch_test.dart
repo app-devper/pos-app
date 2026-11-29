@@ -14,7 +14,10 @@ import 'package:common/localizations/localizations_delegate.dart';
 import 'package:design_system/theme/theme.dart';
 import 'package:design_system/widgets/app_shell_tabs.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:um/domain/entities/user/user.dart';
+import 'package:um/domain/repositories/user_repository.dart';
 import 'package:um/domain/usecase/auth_use_cases.dart';
+import 'package:um/domain/usecase/user_use_cases.dart';
 
 // Project imports:
 import 'package:pos/container.dart';
@@ -25,10 +28,12 @@ import 'package:pos/presentation/home/main/cart_view_model.dart';
 import 'package:pos/presentation/home/main/home_page.dart';
 import 'package:pos/presentation/home/main/product_card.dart';
 import 'package:pos/presentation/home/main/home_view_model.dart';
+import 'package:pos/presentation/home/main/menu_event.dart';
 import 'package:pos/presentation/home/main/product_search_view_model.dart';
 import 'package:pos/presentation/home/main/section_switcher.dart';
 import 'package:pos/presentation/order/main/order_page.dart';
 import 'package:pos/presentation/order/main/order_view_model.dart';
+import 'package:pos/presentation/product/main/product_page.dart';
 import 'package:pos/presentation/product/main/product_view_model.dart';
 import 'package:pos/presentation/product/main/products_view_model.dart';
 import '../../../support/app_fonts.dart';
@@ -52,7 +57,34 @@ class _HeldCatalogue extends products.Catalogue {
 /// shares, the catalogue, and how many view models of each kind were made.
 typedef _App = ({Till till, _HeldCatalogue catalogue, Map<Type, int> made});
 
-_App _registerApp() {
+/// A sign-in whose role comes back only when [heldRole] completes.
+class _HeldRoleLogin extends home.FakeLoginRepository {
+  final heldRole = Completer<String>();
+
+  @override
+  Future<String> getRole() => heldRole.future;
+}
+
+/// A profile that comes back at once.
+class _QuickProfile implements UserRepository {
+  @override
+  Future<User> getUserInfo() async => User(
+        id: 'U1',
+        firstName: 'สมชาย',
+        username: 'admin1',
+        role: 'ADMIN',
+        status: 'ACTIVE',
+        createdBy: '',
+        createdDate: '',
+        updatedBy: '',
+        updatedDate: '',
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+_App _registerApp({HomeViewModel Function()? homeViewModel}) {
   final till = Till();
   final catalogue = _HeldCatalogue();
   final made = <Type, int>{};
@@ -62,10 +94,11 @@ _App _registerApp() {
   }
 
   final login = home.FakeLoginRepository(role: 'ADMIN');
-  sl.registerFactory(() => HomeViewModel(
-        getRoleUseCase: GetRoleUseCase(login),
-        logoutUseCase: LogoutUseCase(login),
-      ));
+  sl.registerFactory(homeViewModel ??
+      () => HomeViewModel(
+            getRoleUseCase: GetRoleUseCase(login),
+            logoutUseCase: LogoutUseCase(login),
+          ));
   sl.registerFactory(
       () => ProductSearchViewModel(productRepo: cart.SaleProducts()));
   sl.registerFactory(() => count(() => CartViewModel(
@@ -112,6 +145,33 @@ Future<void> _tapSection(WidgetTester tester, String label) => tester.tap(find
 void main() {
   setUpAll(loadAppFonts);
   tearDown(() async => sl.reset());
+
+  testWidgets(
+      'an admin section asked for by address still opens when the name '
+      'comes back before the role', (tester) async {
+    // Arrange
+    useViewSize(tester, desktopSize);
+    final login = _HeldRoleLogin();
+    _registerApp(
+        homeViewModel: () => HomeViewModel(
+              getRoleUseCase: GetRoleUseCase(login),
+              logoutUseCase: LogoutUseCase(login),
+              getUserInfoUseCase: GetUserInfoUseCase(_QuickProfile()),
+            ));
+    await tester.pumpWidget(MaterialApp(
+      theme: CustomTheme.mainTheme,
+      localizationsDelegates: [CommonLocalizationsDelegate(), thaiLanguages],
+      home: HomePage(section: MenuEvent.product.name),
+    ));
+    await _settle(tester);
+
+    // Act
+    login.heldRole.complete('ADMIN');
+    await _settle(tester);
+
+    // Assert
+    expect(find.byType(ProductsPage), findsOneWidget);
+  });
 
   testWidgets('a section change fades the content area, not the menu',
       (tester) async {

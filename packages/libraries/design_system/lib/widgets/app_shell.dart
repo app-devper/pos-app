@@ -78,6 +78,10 @@ class AppShell extends StatefulWidget {
   final AppShellNavigation navigation;
   final List<AppShellAction> accountMenu;
 
+  /// Who is signed in, named at the top of the account menu; null names
+  /// no one.
+  final String? accountName;
+
   const AppShell({
     super.key,
     required this.title,
@@ -95,6 +99,7 @@ class AppShell extends StatefulWidget {
     this.showDrawer = true,
     this.navigation = AppShellNavigation.sidebar,
     this.accountMenu = const [],
+    this.accountName,
   });
 
   @override
@@ -156,6 +161,7 @@ class _AppShellState extends State<AppShell>
               selectedId: widget.selectedId,
               onSelect: widget.onSelect,
               accountMenu: widget.accountMenu,
+              accountName: widget.accountName,
               actions: widget.actions,
               floatingActionButton: widget.floatingActionButton,
               isMobile: isMobile,

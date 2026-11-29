@@ -17,12 +17,21 @@ class HomeState {
   /// default.
   final bool roleKnown;
 
-  const HomeState({this.isAdmin = false, this.roleKnown = false});
+  /// Who is signed in, as the account menu names them; null until the
+  /// profile comes back, or when it cannot be read.
+  final String? userName;
 
-  HomeState copyWith({bool? isAdmin, bool? roleKnown}) {
+  const HomeState({
+    this.isAdmin = false,
+    this.roleKnown = false,
+    this.userName,
+  });
+
+  HomeState copyWith({bool? isAdmin, bool? roleKnown, String? userName}) {
     return HomeState(
       isAdmin: isAdmin ?? this.isAdmin,
       roleKnown: roleKnown ?? this.roleKnown,
+      userName: userName ?? this.userName,
     );
   }
 }
