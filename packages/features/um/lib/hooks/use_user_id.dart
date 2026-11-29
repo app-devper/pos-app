@@ -10,7 +10,8 @@ import 'package:um/container.dart';
 import 'package:um/domain/entities/user/user.dart';
 import 'package:um/domain/usecase/user_use_cases.dart';
 
-Future<User> useUserId(String userId) {
+/// The user [userId]. A change in [keys] loads it again.
+Future<User> useUserId(String userId, [List<Object?> keys = const []]) {
   Future<User> getUserId() async {
     final action = sl<GetUserUseCase>();
     try {
@@ -21,6 +22,6 @@ Future<User> useUserId(String userId) {
     }
   }
 
-  final data = useMemoized(getUserId, [userId]);
+  final data = useMemoized(getUserId, [userId, ...keys]);
   return data;
 }

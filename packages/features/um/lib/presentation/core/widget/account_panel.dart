@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 // Package imports:
 import 'package:common/core/ext/widget_ext.dart';
 import 'package:design_system/theme/spacing.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:design_system/widgets/page_container.dart';
 import 'package:design_system/widgets/snack_bar.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -55,6 +56,7 @@ class AccountPanel extends HookWidget {
 
     return SingleChildScrollView(
       child: PageContainer(
+        maxWidth: appFormMaxWidth,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.lg,

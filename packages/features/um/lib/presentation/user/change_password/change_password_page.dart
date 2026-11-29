@@ -2,11 +2,10 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
-import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 
 // Project imports:
-import 'package:um/presentation/constants.dart';
 import 'package:um/presentation/core/widget/build_change_password.dart';
 
 class ChangePasswordPage extends HookWidget {
@@ -14,33 +13,26 @@ class ChangePasswordPage extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    final viewNode = useFocusNode();
+    final form = useChangePasswordForm(
+      context,
+      onSuccess: () => Navigator.pop(context),
+    );
 
-    buildBody() {
-      final Size size = MediaQuery.of(context).size;
-      return Container(
-        height: size.height,
-        width: size.width,
-        padding: const EdgeInsets.all(defaultPagePadding),
-        child: SingleChildScrollView(
-          child: buildChangePassword(),
-        ),
-      );
-    }
-
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).requestFocus(viewNode),
-      child: Scaffold(
-        appBar: AppBar(
-          iconTheme: Theme.of(context).iconTheme,
-          backgroundColor: AppColors.of(context).surfaceRaised,
-          centerTitle: true,
-          title: Text(
-            "เปลี่ยนรหัสผ่าน",
-            style: Theme.of(context).textTheme.headlineSmall,
+    return Scaffold(
+      body: AppFormPage(
+        title: "เปลี่ยนรหัสผ่าน",
+        actionLabel: "ยืนยัน",
+        onAction: form.submit,
+        onBack: () => Navigator.maybePop(context),
+        formKey: form.formKey,
+        isDirty: () => form.isDirty,
+        children: [
+          AppFormSection(
+            title: 'รหัสผ่าน',
+            subtitle: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร',
+            children: form.buildFields(context),
           ),
-        ),
-        body: buildBody(),
+        ],
       ),
     );
   }

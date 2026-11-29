@@ -1,9 +1,9 @@
-import 'package:design_system/widgets/app_form.dart';
 // Flutter imports:
 import 'package:flutter/material.dart';
 
 // Package imports:
 import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 
 void fieldFocusChange(
@@ -23,65 +23,93 @@ InputDecoration buildInputDecoration(
 }) =>
     appFieldDecoration(context, label: labelText, suffix: suffixIcon);
 
-SizedBox buildPasswordField(
-  BuildContext context,
-  FocusNode focusNode,
-  TextEditingController controller,
-  String labelText,
-  FocusNode nextNode,
-) {
-  Size size = MediaQuery.of(context).size;
-  final colors = AppColors.of(context);
-  final state = useState(true);
-  return SizedBox(
-    width: size.width,
-    child: TextFormField(
+/// A password field: hidden, with a toggle to show it.
+class PasswordField extends HookWidget {
+  final FocusNode focusNode;
+  final TextEditingController controller;
+  final String labelText;
+  final FocusNode nextNode;
+  final FormFieldValidator<String>? validator;
+  final TextInputAction textInputAction;
+
+  const PasswordField({
+    super.key,
+    required this.focusNode,
+    required this.controller,
+    required this.labelText,
+    required this.nextNode,
+    this.validator,
+    this.textInputAction = TextInputAction.next,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final hidden = useState(true);
+    return TextFormField(
       focusNode: focusNode,
       controller: controller,
-      obscureText: state.value,
+      obscureText: hidden.value,
       keyboardType: TextInputType.visiblePassword,
+      textInputAction: textInputAction,
+      validator: validator,
       decoration: buildInputDecoration(
         context,
         labelText,
         suffixIcon: IconButton(
-          icon: state.value ? const Icon(Icons.visibility_off) : const Icon(Icons.visibility),
+          tooltip: hidden.value ? 'แสดงรหัสผ่าน' : 'ซ่อนรหัสผ่าน',
+          icon: Icon(hidden.value ? Icons.visibility_off : Icons.visibility),
           color: colors.textHint,
-          onPressed: () {
-            state.value = !state.value;
-          },
+          onPressed: () => hidden.value = !hidden.value,
         ),
       ),
       cursorColor: colors.textHint,
-      onFieldSubmitted: (term) {
-        fieldFocusChange(context, focusNode, nextNode);
-      },
-    ),
+      onFieldSubmitted: (term) =>
+          fieldFocusChange(context, focusNode, nextNode),
+    );
+  }
+}
+
+Widget buildPasswordField(
+  BuildContext context,
+  FocusNode focusNode,
+  TextEditingController controller,
+  String labelText,
+  FocusNode nextNode, {
+  FormFieldValidator<String>? validator,
+  TextInputAction textInputAction = TextInputAction.next,
+}) {
+  return PasswordField(
+    focusNode: focusNode,
+    controller: controller,
+    labelText: labelText,
+    nextNode: nextNode,
+    validator: validator,
+    textInputAction: textInputAction,
   );
 }
 
-SizedBox buildTextFormField(
+Widget buildTextFormField(
   BuildContext context,
   bool enabled,
   FocusNode focusNode,
   TextEditingController controller,
   String labelText,
   TextInputType textInputType,
-  FocusNode nextNode,
-) {
-  final Size size = MediaQuery.of(context).size;
+  FocusNode nextNode, {
+  FormFieldValidator<String>? validator,
+  TextInputAction textInputAction = TextInputAction.next,
+}) {
   final colors = AppColors.of(context);
-  return SizedBox(
-    width: size.width,
-    child: TextFormField(
-      enabled: enabled,
-      focusNode: focusNode,
-      controller: controller,
-      keyboardType: textInputType,
-      decoration: buildInputDecoration(context, labelText),
-      cursorColor: colors.textHint,
-      onFieldSubmitted: (term) {
-        fieldFocusChange(context, focusNode, nextNode);
-      },
-    ),
+  return TextFormField(
+    enabled: enabled,
+    focusNode: focusNode,
+    controller: controller,
+    keyboardType: textInputType,
+    textInputAction: textInputAction,
+    validator: validator,
+    decoration: buildInputDecoration(context, labelText),
+    cursorColor: colors.textHint,
+    onFieldSubmitted: (term) => fieldFocusChange(context, focusNode, nextNode),
   );
 }
