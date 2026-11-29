@@ -1,11 +1,11 @@
 // Flutter imports:
-import 'package:design_system/theme/radius.dart';
 import 'package:flutter/material.dart';
 
 // Package imports:
 import 'package:design_system/widgets/app_tag.dart';
 import 'package:design_system/widgets/filter_pills.dart';
 import 'package:design_system/widgets/responsive.dart';
+import 'package:design_system/widgets/search_decoration.dart';
 
 // Project imports:
 import 'package:pos/presentation/core/list_empty_state.dart';
@@ -80,16 +80,10 @@ class _ProductsWidgetState extends State<ProductsWidget> {
                 child: TextField(
                   focusNode: _searchNumberNode,
                   controller: _searchEditingController,
-                  decoration: InputDecoration(
-                    contentPadding: const EdgeInsets.all(0),
+                  // The selling screen's search field, with a clear button.
+                  decoration: buildSearchDecoration(
+                    context,
                     hintText: 'ค้นหาสิ่งที่คุณต้องการ...',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.card),
-                      borderSide: BorderSide.none,
-                    ),
-                    fillColor: AppColors.of(context).border,
-                    filled: true,
                     suffixIcon: IconButton(
                       tooltip: Languages.of(context).clearSearch,
                       splashRadius: 20,

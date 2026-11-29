@@ -96,6 +96,17 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('the search field looks like the selling screen\'s',
+        (tester) async {
+      await pump(tester);
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.decoration?.fillColor, AppColors.light.surfaceSunken);
+      expect((field.decoration?.enabledBorder as OutlineInputBorder?)
+          ?.borderRadius, BorderRadius.circular(AppRadius.search));
+      expect(find.byTooltip('ล้างคำค้น'), findsOneWidget);
+    });
+
     testWidgets('the pills say how many each holds; ใกล้หมด is in the '
         'warning tone', (tester) async {
       await pump(tester);

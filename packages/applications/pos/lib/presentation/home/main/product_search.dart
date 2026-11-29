@@ -142,30 +142,47 @@ class _ProductSearchState extends State<ProductSearch> {
   }
 
   Widget _buildSearchField(BuildContext context, {required bool autofocus}) {
-    return TextField(
-      autofocus: autofocus,
-      focusNode: _serialNumberNode,
-      controller: _serialNumberEditingController,
-      decoration: buildSearchDecoration(
-        context,
-        hintText: 'ค้นหาชื่อสินค้า หรือสแกนบาร์โค้ด',
-        suffixIcon: kIsWeb
-            ? null
-            : IconButton(
-                tooltip: Languages.of(context).scanBarcode,
-                icon: const Icon(Icons.qr_code_scanner),
-                onPressed: () => _scanBarcode(context),
-              ),
+    // Typed text brings a clear button, as the product list's search has;
+    // an empty field offers the camera scanner instead (not on the web).
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _serialNumberEditingController,
+      builder: (context, value, _) => TextField(
+        autofocus: autofocus,
+        focusNode: _serialNumberNode,
+        controller: _serialNumberEditingController,
+        decoration: buildSearchDecoration(
+          context,
+          hintText: 'ค้นหาชื่อสินค้า หรือสแกนบาร์โค้ด',
+          suffixIcon: value.text.isNotEmpty
+              ? IconButton(
+                  tooltip: Languages.of(context).clearSearch,
+                  icon: const Icon(Icons.clear),
+                  onPressed: _clearSearch,
+                )
+              : kIsWeb
+                  ? null
+                  : IconButton(
+                      tooltip: Languages.of(context).scanBarcode,
+                      icon: const Icon(Icons.qr_code_scanner),
+                      onPressed: () => _scanBarcode(context),
+                    ),
+        ),
+        onChanged: _viewModel.searchProduct,
+        onSubmitted: (value) {
+          if (value.isEmpty) return;
+          widget.onSelected(value);
+          _serialNumberEditingController.text = "";
+          _refocusSearch();
+          _viewModel.searchProduct("");
+        },
       ),
-      onChanged: _viewModel.searchProduct,
-      onSubmitted: (value) {
-        if (value.isEmpty) return;
-        widget.onSelected(value);
-        _serialNumberEditingController.text = "";
-        _refocusSearch();
-        _viewModel.searchProduct("");
-      },
     );
+  }
+
+  void _clearSearch() {
+    _serialNumberEditingController.text = "";
+    _viewModel.searchProduct("");
+    _refocusSearch();
   }
 
   /// ทั้งหมด and a pill for each category the catalogue holds.
