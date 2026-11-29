@@ -98,7 +98,7 @@ Future<String> todaysCountedTotalText() async {
   final counted = orders
       .where((order) => order.status != 'CANCELLED')
       .fold(0.0, (sum, order) => sum + order.total);
-  return '฿ ${_money.format(counted)}';
+  return '฿${_money.format(counted)}';
 }
 
 /// The bills recorded since [before] was taken that hold [productName].

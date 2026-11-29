@@ -22,6 +22,15 @@ abstract class Languages {
 
   String get ordersTitle;
 
+  /// A wide bills list's column headings.
+  String get billColumnNumber;
+
+  String get billColumnTime;
+
+  String get billColumnCost;
+
+  String get billColumnAmount;
+
   String get orderSelectStartDate;
 
   String get orderSelectEndDate;

@@ -202,7 +202,7 @@ class _ProductsExpiredPageState extends State<ProductsExpiredPage> {
             valueListenable: _viewModel.state,
             builder: (BuildContext context, ProductsExpiredState state, _) {
               return Text(
-                '฿ ${_format.format(state.totalCost)}',
+                '฿${_format.format(state.totalCost)}',
               );
             },
           ),

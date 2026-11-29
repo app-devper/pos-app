@@ -9,12 +9,12 @@ appId: app.devper.pos
     visible: "\\d+\n?${BILL_CODE}.*"
     timeout: 15000
 - extendedWaitUntil:
-    visible: "ยอดรวม ฿ .*"
+    visible: "ยอดรวม ฿.*"
     timeout: 15000
 - waitForAnimationToEnd:
     timeout: 3000
 - assertNotVisible: "\\d+\n?${BILL_CODE}.*ต้นทุน: .*"
-- assertNotVisible: "ต้นทุน ฿ .*"
+- assertNotVisible: "ต้นทุน ฿.*"
 - assertNotVisible: ".*ต้นทุน: .*"
 - assertVisible: "ขายสินค้า"
 - assertVisible: "รายการขาย"

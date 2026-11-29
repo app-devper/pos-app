@@ -27,7 +27,19 @@ class LanguageEn extends Languages {
   String get changeLanguage => "Change Language";
 
   @override
-  String get ordersTitle => "Order Summary";
+  String get ordersTitle => "Sales";
+
+  @override
+  String get billColumnNumber => "Bill";
+
+  @override
+  String get billColumnTime => "Time · customer";
+
+  @override
+  String get billColumnCost => "Cost · profit";
+
+  @override
+  String get billColumnAmount => "Amount";
 
   @override
   String get orderSelectEndDate => "Select end date";

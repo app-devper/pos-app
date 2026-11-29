@@ -31,7 +31,19 @@ class LanguageTh extends Languages {
   String get changeLanguage => "เปลี่ยนภาษา";
 
   @override
-  String get ordersTitle => "สรุปรายการ";
+  String get ordersTitle => "รายการขาย";
+
+  @override
+  String get billColumnNumber => "เลขที่บิล";
+
+  @override
+  String get billColumnTime => "เวลา · ลูกค้า";
+
+  @override
+  String get billColumnCost => "ต้นทุน · กำไร";
+
+  @override
+  String get billColumnAmount => "ยอดเงิน";
 
   @override
   String get orderSelectEndDate => "เลือกวันที่สิ้นสุด";

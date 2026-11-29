@@ -12,6 +12,7 @@ import 'support/app.dart';
 import 'support/env.dart';
 import 'support/pump.dart';
 import 'support/robots/shell_robot.dart';
+import 'package:pos/presentation/order/bill_summary.dart';
 
 const _manageTiles = [
   'ร้านค้าของฉัน',
@@ -35,7 +36,7 @@ void main() {
     await shell.expectScreenWithoutError(find.text('ตะกร้าสินค้า #1'));
 
     await shell.openOrders();
-    await shell.expectScreenWithoutError(find.text('สรุปรายการ'));
+    await shell.expectScreenWithoutError(find.byType(BillSummary));
     expect(shell.filterPill('ทั้งหมด'), findsOneWidget);
     expect(find.text('ต้นทุน').hitTestable(), findsOneWidget);
 
@@ -72,7 +73,7 @@ void main() {
 
       // Act
       await shell.openOrders();
-      await shell.expectScreenWithoutError(find.text('สรุปรายการ'));
+      await shell.expectScreenWithoutError(find.byType(BillSummary));
       await shell.waitForRoleToApply();
 
       // Assert
@@ -162,7 +163,7 @@ Future<void> _userInfoOpensAndReturns(ShellRobot shell) async {
 
 Future<void> _expectSellingAndBillsWithoutAdminTools(ShellRobot shell) async {
   await shell.openOrders();
-  await shell.expectScreenWithoutError(find.text('สรุปรายการ'));
+  await shell.expectScreenWithoutError(find.byType(BillSummary));
   // The role is read after the screen first draws; give it time to arrive
   // so that "not shown" is not just "not shown yet".
   await shell.waitForRoleToApply();
