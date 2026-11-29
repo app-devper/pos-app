@@ -123,6 +123,12 @@ class LanguageEn extends Languages {
   String get sortByName => "Sort by name";
 
   @override
+  String get sortedByNameShort => "Name";
+
+  @override
+  String get sortedByBalanceShort => "Stock";
+
+  @override
   String get addSupplier => "Add supplier";
 
   @override

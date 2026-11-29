@@ -127,6 +127,12 @@ class LanguageTh extends Languages {
   String get sortByName => "เรียงตามชื่อ";
 
   @override
+  String get sortedByNameShort => "ชื่อ";
+
+  @override
+  String get sortedByBalanceShort => "คงเหลือ";
+
+  @override
   String get addSupplier => "เพิ่มร้านขายสินค้า";
 
   @override

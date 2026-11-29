@@ -79,8 +79,9 @@ void main() {
     setUpAll(loadAppFonts);
     tearDown(() async => sl.reset());
 
-    Future<void> pump(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(400, 800);
+    Future<void> pump(WidgetTester tester,
+        {double width = 400, double textScale = 1}) async {
+      tester.view.physicalSize = Size(width, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       sl.registerFactory(
@@ -88,13 +89,44 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         theme: CustomTheme.mainTheme,
         localizationsDelegates: const [thaiLanguages],
-        home: Scaffold(
-          body: ProductsWidget(
-              onSelected: (_) {}, onMenu: () {}, onAdd: () {}),
+        home: MediaQuery(
+          data: MediaQueryData(
+              size: Size(width, 800),
+              textScaler: TextScaler.linear(textScale)),
+          child: Scaffold(
+            body: ProductsWidget(
+                onSelected: (_) {}, onMenu: () {}, onAdd: () {}),
+          ),
         ),
       ));
       await tester.pump();
     }
+
+    testWidgets('a 250 px pane at a large text size shows every pill whole',
+        (tester) async {
+      await pump(tester, width: 250, textScale: 1.3);
+
+      expect(tester.takeException(), isNull);
+      final pane = tester.getRect(find.byType(ProductsWidget));
+      for (final pill in ['ทั้งหมด 4', 'ใกล้หมด 2', 'หมด 1']) {
+        final rect = tester.getRect(find.text(pill));
+        expect(rect.right, lessThanOrEqualTo(pane.right), reason: pill);
+      }
+    });
+
+    testWidgets('the sort button names the order it shows, and a tap swaps it',
+        (tester) async {
+      await pump(tester);
+
+      expect(find.text('ชื่อ'), findsOneWidget);
+      expect(find.byTooltip('เรียงตามคงเหลือ'), findsOneWidget);
+
+      await tester.tap(find.text('ชื่อ'));
+      await tester.pump();
+
+      expect(find.text('คงเหลือ'), findsOneWidget);
+      expect(find.byTooltip('เรียงตามชื่อ'), findsOneWidget);
+    });
 
     testWidgets('the search field looks like the selling screen\'s',
         (tester) async {

@@ -88,6 +88,11 @@ abstract class Languages {
 
   String get sortByName;
 
+  /// The sort button's face: the order the list shows now.
+  String get sortedByNameShort;
+
+  String get sortedByBalanceShort;
+
   String get addSupplier;
 
   String get chooseProduct;

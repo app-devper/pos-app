@@ -102,20 +102,24 @@ class _ProductsWidgetState extends State<ProductsWidget> {
                 ),
               ),
             ),
-            IconButton(
-              tooltip: _sortBalance
+            // Names the order shown; the tooltip says what a tap does.
+            Tooltip(
+              message: _sortBalance
                   ? Languages.of(context).sortByName
                   : Languages.of(context).sortByBalance,
-              splashRadius: 20,
-              onPressed: () {
-                setState(() {
-                  _sortBalance = !_sortBalance;
-                  _viewModel.searchProduct(
-                      _searchEditingController.text, _sortBalance);
-                });
-              },
-              icon: Icon(_sortBalance ? Icons.sort : Icons.balance),
-              color: Theme.of(context).colorScheme.primary,
+              child: TextButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _sortBalance = !_sortBalance;
+                    _viewModel.searchProduct(
+                        _searchEditingController.text, _sortBalance);
+                  });
+                },
+                icon: const Icon(Icons.sort, size: 20),
+                label: Text(_sortBalance
+                    ? Languages.of(context).sortedByBalanceShort
+                    : Languages.of(context).sortedByNameShort),
+              ),
             ),
             // The list's main action, in sight on every screen size.
             IconButton.filled(
@@ -152,8 +156,8 @@ class _ProductsWidgetState extends State<ProductsWidget> {
         final strings = Languages.of(context);
         return Align(
           alignment: AlignmentDirectional.centerStart,
+          // Wrapped, not scrolled: a narrow pane hid the last pill.
           child: FilterPills<ProductStockFilter>(
-            scrollable: true,
             selected: state.stockFilter,
             onSelected: _viewModel.selectStockFilter,
             items: [
