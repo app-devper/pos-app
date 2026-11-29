@@ -12,6 +12,7 @@ import 'package:pos/domain/model/receive/receive.dart';
 import 'package:pos/presentation/receive/main/receive_state.dart';
 import 'package:pos/presentation/receive/main/receives_view_model.dart';
 import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/widgets/app_tag.dart';
 import 'package:pos/presentation/core/list_empty_state.dart';
 import 'package:pos/presentation/core/more_commands_button.dart';
 import 'package:pos/localizations/language/languages.dart';
@@ -153,6 +154,14 @@ class _ReceivesWidgetState extends State<ReceivesWidget> {
     );
   }
 
+  /// Whether [receive] is still a draft or has been imported into stock.
+  Widget _statusTag(Receive receive) {
+    final strings = Languages.of(context);
+    return receive.isImported
+        ? AppTag(label: strings.receiptImported, tone: AppTagTone.success)
+        : AppTag(label: strings.receiptDraft);
+  }
+
   Expanded _buildReceives(List<Receive> item) {
     return Expanded(
       child: ListView.builder(
@@ -169,10 +178,17 @@ class _ReceivesWidgetState extends State<ReceivesWidget> {
                   fontSize: 14,
                 ),
               ),
-              trailing: Icon(
-                Icons.arrow_forward_ios,
-                size: 16,
-                color: AppColors.of(context).textSecondary,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _statusTag(content),
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.arrow_forward_ios,
+                    size: 16,
+                    color: AppColors.of(context).textSecondary,
+                  ),
+                ],
               ),
               onTap: () {
                 widget.onSelected(content);
