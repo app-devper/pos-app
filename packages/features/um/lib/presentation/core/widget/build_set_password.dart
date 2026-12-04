@@ -22,9 +22,8 @@ void showSetPasswordDialog(
       title: Text("ตั้งรหัสผ่านให้ ${user.username}"),
       // Scrolls, so the keyboard never overflows the dialog.
       content: SingleChildScrollView(
-        child: Form(
-          key: formKey,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: AppForm(
+          formKey: formKey,
           child: TextFormField(
             controller: controller,
             obscureText: true,
@@ -44,6 +43,7 @@ void showSetPasswordDialog(
         ),
         TextButton(
           onPressed: () {
+            markFormAttempted(formKey);
             if (!(formKey.currentState?.validate() ?? false)) return;
             final password = controller.text;
             Navigator.of(dialogContext).pop();

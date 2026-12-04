@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 // Package imports:
 import 'package:common/core/form/form_validators.dart';
 import 'package:design_system/theme/spacing.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:design_system/widgets/buttons.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 
@@ -43,6 +44,7 @@ class ChangePasswordForm {
 
   /// Sends the change once every field is valid.
   void submit() {
+    markFormAttempted(formKey);
     if (!(formKey.currentState?.validate() ?? false)) return;
     _change(ChangePasswordParam(
       oldPassword: oldPassword.text,
@@ -121,9 +123,8 @@ ChangePasswordForm useChangePasswordForm(
 HookBuilder buildChangePassword({required VoidCallback onSuccess}) {
   return HookBuilder(builder: (context) {
     final form = useChangePasswordForm(context, onSuccess: onSuccess);
-    return Form(
-      key: form.formKey,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
+    return AppForm(
+      formKey: form.formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 // Package imports:
 import 'package:common/core/form/form_validators.dart';
 import 'package:design_system/theme/spacing.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:design_system/widgets/buttons.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 
@@ -140,9 +141,8 @@ HookBuilder buildUser(User user, Function(UpdateUserParam) onClicked) {
     final formKey = useMemoized(() => GlobalKey<FormState>());
     final fields = useUserFormFields(user);
 
-    return Form(
-      key: formKey,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
+    return AppForm(
+      formKey: formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -153,9 +153,7 @@ HookBuilder buildUser(User user, Function(UpdateUserParam) onClicked) {
             key: const Key("update"),
             onClicked: () {
               FocusScope.of(context).unfocus();
-              if (formKey.currentState?.validate() ?? false) {
-                onClicked(fields.toParam(user.id));
-              }
+              submitForm(formKey, () => onClicked(fields.toParam(user.id)));
             },
             text: "บันทึก",
           ),

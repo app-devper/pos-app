@@ -179,9 +179,8 @@ class _ReceiveManagePageState extends State<ReceiveManagePage> {
       if (_isDraft) _buildDraftActions(),
       if (_isDraft) _buildDelete(),
     ];
-    return Form(
-      key: _formKey,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
+    return AppForm(
+      formKey: _formKey,
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: PageContainer(

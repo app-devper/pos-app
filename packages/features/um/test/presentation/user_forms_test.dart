@@ -171,6 +171,15 @@ void main() {
       await settleForm(tester);
     }
 
+    testWidgets('typing in one field shows no error under the others',
+        (tester) async {
+      await open(tester);
+      await enterField(tester, 'รหัสผ่านเดิม*', 'oldpass1');
+
+      expect(find.textContaining('กรุณากรอก'), findsNothing);
+      expect(find.text('รหัสผ่านใหม่ไม่ตรงกัน'), findsNothing);
+    });
+
     testWidgets('blank fields are errors at the fields, not a snackbar',
         (tester) async {
       await open(tester);

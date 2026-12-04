@@ -284,6 +284,16 @@ void main() {
       await enter(tester, 'บาร์โค้ด', '940001');
     }
 
+    testWidgets('typing a name shows no error under the fields not reached',
+        (tester) async {
+      await pumpAdd(tester);
+      await enter(tester, 'ชื่อสินค้า', 'Gauze');
+
+      expect(find.text('กรุณากรอกชื่อหน่วยนับ'), findsNothing);
+      expect(find.textContaining('กรุณากรอกราคา'), findsNothing);
+      expect(find.textContaining('กรุณากรอก'), findsNothing);
+    });
+
     testWidgets('the status starts as shown in the shop and is sent',
         (tester) async {
       await pumpAdd(tester);

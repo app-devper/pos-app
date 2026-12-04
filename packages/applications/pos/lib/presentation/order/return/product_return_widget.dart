@@ -123,9 +123,8 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.md),
-            child: Form(
-              key: _formKey,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: AppForm(
+              formKey: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -213,6 +212,7 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
   }
 
   void _submit() {
+    markFormAttempted(_formKey);
     if (!_formKey.currentState!.validate()) {
       return;
     }

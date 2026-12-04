@@ -222,9 +222,8 @@ class _AppFormPageState extends State<AppFormPage> {
           ),
           const Divider(height: 1),
           Expanded(
-            child: Form(
-              key: widget.formKey,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: AppForm(
+              formKey: widget.formKey,
               child: SingleChildScrollView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
@@ -280,9 +279,8 @@ class AppFormDialogBody extends StatelessWidget {
         ),
         const Divider(height: 1),
         Flexible(
-          child: Form(
-            key: formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: AppForm(
+            formKey: formKey,
             child: SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -299,8 +297,49 @@ class AppFormDialogBody extends StatelessWidget {
   }
 }
 
-/// Runs [onValid] only when the form behind [formKey] validates.
+/// A [Form] that shows no field error until the first save attempt, then
+/// re-checks fields as the user types, so a fixed field clears its error.
+/// Save through [submitForm] (or call [markFormAttempted] before `validate()`).
+class AppForm extends StatefulWidget {
+  final GlobalKey<FormState> formKey;
+  final Widget child;
+
+  const AppForm({super.key, required this.formKey, required this.child});
+
+  @override
+  State<AppForm> createState() => _AppFormState();
+}
+
+class _AppFormState extends State<AppForm> {
+  bool _attempted = false;
+
+  void _markAttempted() {
+    if (!_attempted) setState(() => _attempted = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Form(
+      key: widget.formKey,
+      autovalidateMode: _attempted
+          ? AutovalidateMode.onUserInteraction
+          : AutovalidateMode.disabled,
+      child: widget.child,
+    );
+  }
+}
+
+/// Tells the [AppForm] around [formKey] that a save was attempted. Does
+/// nothing for a plain [Form].
+void markFormAttempted(GlobalKey<FormState> formKey) {
+  final context = formKey.currentContext;
+  context?.findAncestorStateOfType<_AppFormState>()?._markAttempted();
+}
+
+/// Runs [onValid] only when the form behind [formKey] validates. The first
+/// call marks the form as attempted, so errors then re-check as the user types.
 void submitForm(GlobalKey<FormState> formKey, VoidCallback onValid) {
+  markFormAttempted(formKey);
   if (formKey.currentState?.validate() ?? false) onValid();
 }
 

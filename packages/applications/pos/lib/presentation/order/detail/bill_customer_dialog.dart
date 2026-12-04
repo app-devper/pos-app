@@ -61,9 +61,8 @@ class _BillCustomerDialogState extends State<_BillCustomerDialog> {
       title: const Text('ข้อมูลลูกค้า'),
       contentPadding: const EdgeInsets.all(AppSpacing.md),
       content: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: AppForm(
+          formKey: _formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
