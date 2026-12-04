@@ -69,7 +69,8 @@ class CartPanel extends StatelessWidget {
         children: [
           _header(),
           const Divider(height: 1),
-          _columnTitles(context),
+          // An empty cart has no columns to head.
+          if (lineCount > 0) _columnTitles(context),
           Expanded(
             child: constraints.maxHeight >= _pinDetailsFrom
                 ? _pinnedBody()
@@ -195,6 +196,9 @@ class CartPanel extends StatelessWidget {
   }
 
   Widget _lines() {
+    if (lineCount == 0) {
+      return SliverToBoxAdapter(child: Builder(builder: _emptyInvitation));
+    }
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(_gutter, 0, _gutter, _gutter),
       sliver: SliverList.separated(
@@ -204,6 +208,25 @@ class CartPanel extends StatelessWidget {
           padding: EdgeInsets.zero,
           child: lineBuilder(context, index),
         ),
+      ),
+    );
+  }
+
+  /// What an empty cart shows where its lines go: how to add the first.
+  Widget _emptyInvitation(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _gutter, vertical: 32),
+      child: Column(
+        children: [
+          Icon(Icons.qr_code_scanner, size: 40, color: colors.textSecondary),
+          const SizedBox(height: 12),
+          Text(
+            'สแกนบาร์โค้ด หรือแตะสินค้าเพื่อเพิ่มลงตะกร้า',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14, color: colors.textSecondary),
+          ),
+        ],
       ),
     );
   }

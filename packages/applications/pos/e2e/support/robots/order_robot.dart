@@ -114,7 +114,7 @@ class OrderRobot {
   Finder rowShows(Bill bill, String text) =>
       find.descendant(of: _rows(bill), matching: find.text(text));
 
-  /// The amount the list's foot reads next to ยอดรวม, `฿ #,##0.00`.
+  /// The amount the list's foot reads next to ยอดรวม, `฿#,##0.00`.
   String listTotal() => _totalOn(_list);
 
   String _totalOn(Finder screen) {
@@ -203,11 +203,11 @@ class OrderRobot {
   Finder lineShows(String productName, String text) =>
       find.descendant(of: _line(productName), matching: find.text(text));
 
-  /// [text] (exactly) anywhere on the detail, e.g. its Total `฿ 40.00`.
+  /// [text] (exactly) anywhere on the detail, e.g. its Total `฿40.00`.
   Finder detailShows(String text) =>
       find.descendant(of: _detail, matching: find.text(text)).hitTestable();
 
-  /// The amount the bill's foot reads next to ยอดรวม, `฿ #,##0.00`.
+  /// The amount the bill's foot reads next to ยอดรวม, `฿#,##0.00`.
   String detailTotal() => _totalOn(_detail);
 
   /// The menu of [productName]'s row, which holds its return, history and

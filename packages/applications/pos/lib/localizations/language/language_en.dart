@@ -27,7 +27,19 @@ class LanguageEn extends Languages {
   String get changeLanguage => "Change Language";
 
   @override
-  String get ordersTitle => "Order Summary";
+  String get ordersTitle => "Sales";
+
+  @override
+  String get billColumnNumber => "Bill";
+
+  @override
+  String get billColumnTime => "Time · customer";
+
+  @override
+  String get billColumnCost => "Cost · profit";
+
+  @override
+  String get billColumnAmount => "Amount";
 
   @override
   String get orderSelectEndDate => "Select end date";
@@ -123,6 +135,12 @@ class LanguageEn extends Languages {
   String get sortByName => "Sort by name";
 
   @override
+  String get sortedByNameShort => "Name";
+
+  @override
+  String get sortedByBalanceShort => "Stock";
+
+  @override
   String get addSupplier => "Add supplier";
 
   @override
@@ -190,6 +208,9 @@ class LanguageEn extends Languages {
 
   @override
   String allowOversell(String name) => "Allow selling $name beyond stock";
+
+  @override
+  String get oversellShort => "Oversell";
 
   @override
   String oversellAllowed(String name) => "Selling $name beyond stock allowed";

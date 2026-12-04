@@ -12,7 +12,7 @@ appId: app.devper.pos
     env:
       SCREEN: "รายการขาย"
 - extendedWaitUntil:
-    visible: "สรุปรายการ.*"
+    visible: "ยอดรวม ฿.*"
     timeout: 15000
 - runFlow:
     file: steps/open_screen.yaml

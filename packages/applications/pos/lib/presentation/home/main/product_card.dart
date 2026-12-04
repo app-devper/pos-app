@@ -83,12 +83,19 @@ class ProductCard extends StatelessWidget {
             const SizedBox(height: 2),
             Row(
               children: [
-                Flexible(child: _price(colors)),
-                if (!compact) ...[
-                  const SizedBox(width: 4),
-                  _unitOfPrice(colors),
-                ],
-                const Spacer(),
+                // The price takes the row, so a compact card's cue sits at
+                // its end (a Flexible beside a Spacer left it mid-row).
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(child: _price(colors)),
+                      if (!compact) ...[
+                        const SizedBox(width: 4),
+                        _unitOfPrice(colors),
+                      ],
+                    ],
+                  ),
+                ),
                 if (compact) _compactCue(colors, strings),
               ],
             ),
@@ -152,7 +159,7 @@ class ProductCard extends StatelessWidget {
             '/ ${item.unit.unit}',
         _stockText,
         if (item.isLowStock && _available) strings.lowStock,
-        _cueLabel(strings),
+        if (_cueLabel(strings) case final cue?) cue,
       ].join('\n');
 
   /// Which unit the price is for: a product sold by several units has a
@@ -164,9 +171,11 @@ class ProductCard extends StatelessWidget {
         style: TextStyle(fontSize: 12, color: colors.textSecondary),
       );
 
-  String _cueLabel(Languages strings) {
+  /// What the cue says; null when sold out, which the stock line already
+  /// says.
+  String? _cueLabel(Languages strings) {
     if (inCart > 0) return strings.inCartCount(inCart);
-    return _available ? strings.addToCart : strings.outOfStock;
+    return _available ? strings.addToCart : null;
   }
 
   /// What a tap on the card does, drawn as the card's own outline button.
@@ -186,18 +195,22 @@ class ProductCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (!_available)
+            Icon(Icons.remove_shopping_cart_outlined,
+                size: 16, color: foreground),
           if (_available && !inCartNow) ...[
             Icon(Icons.add, size: 16, color: foreground),
             const SizedBox(width: 4),
           ],
-          Flexible(
-            child: Text(
-              _cueLabel(strings),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, color: foreground),
+          if (_cueLabel(strings) case final cue?)
+            Flexible(
+              child: Text(
+                cue,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: foreground),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -205,12 +218,8 @@ class ProductCard extends StatelessWidget {
 
   /// The phone's cue: a plus, or how many the cart holds.
   Widget _compactCue(AppColors colors, Languages strings) {
-    if (!_available) {
-      return Text(
-        strings.outOfStock,
-        style: TextStyle(fontSize: 12, color: colors.textSecondary),
-      );
-    }
+    // The stock line already says it is sold out.
+    if (!_available) return const SizedBox.shrink();
     final inCartNow = inCart > 0;
     return Container(
       constraints: const BoxConstraints(minWidth: 28, minHeight: 28),

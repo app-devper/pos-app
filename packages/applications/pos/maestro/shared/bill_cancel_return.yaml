@@ -101,6 +101,6 @@ env:
       ACTION: dayTotal
 - assertTrue: ${output.dayTotal != output.dayTotalAll}
 - extendedWaitUntil:
-    visible: "ยอดรวม ฿ ${output.dayTotal}"
+    visible: "ยอดรวม ฿${output.dayTotal}"
     timeout: 15000
 - takeScreenshot: cancelled

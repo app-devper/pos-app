@@ -21,7 +21,7 @@ appId: app.devper.pos
 - extendedWaitUntil:
     visible: "\\d+\n?${output.billCode}.*"
     timeout: 15000
-- assertVisible: "ต้นทุน ฿ .*"
+- assertVisible: "ต้นทุน ฿.*"
 - assertVisible: "\\d+\n?${output.billCode}.*ต้นทุน: .*"
 - assertVisible: "สินค้า"
 - assertVisible: "จัดการ"

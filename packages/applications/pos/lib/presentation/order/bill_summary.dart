@@ -71,11 +71,11 @@ class BillSummary extends StatelessWidget {
     );
   }
 
-  /// A row of the foot, read as one node of its own (`ยอดรวม ฿ 75.00`): on
+  /// A row of the foot, read as one node of its own (`ยอดรวม ฿75.00`): on
   /// the web a text merged into a node with children is not written into
   /// the page.
   Widget _row(String label, double amount, TextStyle? style) {
-    final figure = '฿ ${_money.format(amount)}';
+    final figure = '฿${_money.format(amount)}';
     return Semantics(
       container: true,
       label: '$label $figure',

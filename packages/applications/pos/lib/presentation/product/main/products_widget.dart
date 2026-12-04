@@ -1,11 +1,11 @@
 // Flutter imports:
-import 'package:design_system/theme/radius.dart';
 import 'package:flutter/material.dart';
 
 // Package imports:
 import 'package:design_system/widgets/app_tag.dart';
 import 'package:design_system/widgets/filter_pills.dart';
 import 'package:design_system/widgets/responsive.dart';
+import 'package:design_system/widgets/search_decoration.dart';
 
 // Project imports:
 import 'package:pos/presentation/core/list_empty_state.dart';
@@ -77,51 +77,40 @@ class _ProductsWidgetState extends State<ProductsWidget> {
             Expanded(
               child: Container(
                 padding: const EdgeInsets.all(8),
-                child: TextField(
-                  focusNode: _searchNumberNode,
-                  controller: _searchEditingController,
-                  decoration: InputDecoration(
-                    contentPadding: const EdgeInsets.all(0),
-                    hintText: 'ค้นหาสิ่งที่คุณต้องการ...',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.card),
-                      borderSide: BorderSide.none,
-                    ),
-                    fillColor: AppColors.of(context).border,
-                    filled: true,
-                    suffixIcon: IconButton(
-                      tooltip: Languages.of(context).clearSearch,
-                      splashRadius: 20,
-                      onPressed: () {
-                        FocusScope.of(context).requestFocus(_viewNode);
-                        _searchEditingController.text = "";
-                        _viewModel.searchProduct("", _sortBalance);
-                      },
-                      icon: const Icon(Icons.clear),
-                    ),
+                child: ValueListenableBuilder<TextEditingValue>(
+                  // A clear button once there is text, as selling's has.
+                  valueListenable: _searchEditingController,
+                  builder: (context, value, _) => TextField(
+                    focusNode: _searchNumberNode,
+                    controller: _searchEditingController,
+                    // The selling screen's search field, with a clear button;
+                    // its side padding is the prefix icon's, as the list's
+                    // pane can be 250 px.
+                    decoration: buildSearchDecoration(
+                      context,
+                      hintText: 'ค้นหาสิ่งที่คุณต้องการ...',
+                      suffixIcon: value.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: Languages.of(context).clearSearch,
+                              splashRadius: 20,
+                              onPressed: () {
+                                FocusScope.of(context).requestFocus(_viewNode);
+                                _searchEditingController.text = "";
+                                _viewModel.searchProduct("", _sortBalance);
+                              },
+                              icon: const Icon(Icons.clear),
+                            ),
+                    ).copyWith(
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 12)),
+                    onChanged: (value) {
+                      _viewModel.searchProduct(value, _sortBalance);
+                    },
+                    onSubmitted: (value) {},
                   ),
-                  onChanged: (value) {
-                    _viewModel.searchProduct(value, _sortBalance);
-                  },
-                  onSubmitted: (value) {},
                 ),
               ),
-            ),
-            IconButton(
-              tooltip: _sortBalance
-                  ? Languages.of(context).sortByName
-                  : Languages.of(context).sortByBalance,
-              splashRadius: 20,
-              onPressed: () {
-                setState(() {
-                  _sortBalance = !_sortBalance;
-                  _viewModel.searchProduct(
-                      _searchEditingController.text, _sortBalance);
-                });
-              },
-              icon: Icon(_sortBalance ? Icons.sort : Icons.balance),
-              color: Theme.of(context).colorScheme.primary,
             ),
             // The list's main action, in sight on every screen size.
             IconButton.filled(
@@ -140,9 +129,34 @@ class _ProductsWidgetState extends State<ProductsWidget> {
             ]
           ],
         ),
+        // The pills, and the sort at their end: off the search's row,
+        // which a 320 px pane cannot spare.
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-          child: _buildStockPills(),
+          child: Row(
+            children: [
+              Expanded(child: _buildStockPills()),
+              // Names the order shown; the tooltip says what a tap does.
+              Tooltip(
+                message: _sortBalance
+                    ? Languages.of(context).sortByName
+                    : Languages.of(context).sortByBalance,
+                child: TextButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _sortBalance = !_sortBalance;
+                      _viewModel.searchProduct(
+                          _searchEditingController.text, _sortBalance);
+                    });
+                  },
+                  icon: const Icon(Icons.sort, size: 20),
+                  label: Text(_sortBalance
+                      ? Languages.of(context).sortedByBalanceShort
+                      : Languages.of(context).sortedByNameShort),
+                ),
+              ),
+            ],
+          ),
         ),
         const Divider(height: 1),
         _buildProductList(),
@@ -158,8 +172,8 @@ class _ProductsWidgetState extends State<ProductsWidget> {
         final strings = Languages.of(context);
         return Align(
           alignment: AlignmentDirectional.centerStart,
+          // Wrapped, not scrolled: a narrow pane hid the last pill.
           child: FilterPills<ProductStockFilter>(
-            scrollable: true,
             selected: state.stockFilter,
             onSelected: _viewModel.selectStockFilter,
             items: [

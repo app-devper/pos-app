@@ -92,12 +92,32 @@ void main() {
     expect(tester.widget<AppCard>(find.byType(AppCard)).selected, isTrue);
   });
 
+  for (final compact in [false, true]) {
+    testWidgets('out of stock says so once (compact: $compact)',
+        (tester) async {
+      await _pump(tester, _item(quantity: 0), compact: compact);
+
+      expect(find.text('สินค้าหมด'), findsOneWidget);
+      expect(find.text('หมด'), findsNothing);
+      final label = tester.getSemantics(find.byType(ProductCard)).label;
+      expect(RegExp('หมด').allMatches(label), hasLength(1));
+    });
+  }
+
+  testWidgets('the compact card keeps its plus at its right edge',
+      (tester) async {
+    await _pump(tester, _item(), compact: true, width: 300);
+
+    final card = tester.getRect(find.byType(ProductCard));
+    final plus = tester.getRect(find.byIcon(Icons.add));
+    expect(card.right - plus.right, lessThan(32));
+  });
+
   testWidgets('out of stock: muted, says so, and a tap still reports',
       (tester) async {
     final taps = await _pump(tester, _item(quantity: 0));
 
     expect(find.text('สินค้าหมด'), findsOneWidget);
-    expect(find.text('หมด'), findsOneWidget);
     expect(tester.widget<AppCard>(find.byType(AppCard)).muted, isTrue);
 
     await tester.tap(find.byType(ProductCard));

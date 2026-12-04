@@ -337,7 +337,7 @@ void main() {
 
       // Assert
       expect(orders.lineShows(_product, 'ยกเลิกแล้ว'), findsOneWidget);
-      expect(orders.detailTotal(), '฿ 0.00');
+      expect(orders.detailTotal(), '฿0.00');
       expect(orders.lineMenu(_product), findsNothing,
           reason: 'a cancelled line offers no action');
     }, timeout: e2eTestTimeout);
