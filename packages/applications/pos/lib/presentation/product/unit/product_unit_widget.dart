@@ -1,24 +1,32 @@
-import 'package:design_system/theme/color.dart';
+// Dart imports:
 import 'dart:async';
 
 // Flutter imports:
 import 'package:flutter/material.dart';
-import 'package:design_system/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 
 // Package imports:
 import 'package:common/core/ext/widget_ext.dart';
-import 'package:design_system/widgets/title_bar.dart';
+import 'package:common/core/form/form_validators.dart';
+import 'package:design_system/design_system.dart';
 
 // Project imports:
 import 'package:pos/container.dart';
 import 'package:pos/domain/model/product/param.dart';
 import 'package:pos/domain/model/product/product.dart';
-import 'package:pos/presentation/core/core_widget.dart';
-import 'package:design_system/widgets/dialogs.dart';
-import 'package:pos/presentation/product/unit/product_volume_unit_widget.dart';
-import 'package:pos/presentation/product/core/catalogue_edit.dart';
 import 'package:pos/domain/repositories/product_repository.dart';
+import 'package:pos/presentation/product/core/catalogue_edit.dart';
+import 'package:pos/presentation/product/unit/product_volume_unit_widget.dart';
+
+const _unitNameMaxLength = 10;
+const _sizeMaxLength = 3;
+const _moneyMaxLength = 10;
+const _barcodeMaxLength = 20;
+const _volumeUnitDialogSize = 320.0;
+const _volumeUnitDialogHeight = 400.0;
+
+/// The tap area of the unit shown at the end of the volume field.
+const double _unitButtonSize = 40;
 
 class ProductUnitWidget extends StatefulWidget {
   /// The Product the Unit belongs to. Adding a Unit has no [unit] to read it
@@ -34,6 +42,25 @@ class ProductUnitWidget extends StatefulWidget {
     required this.onComplete,
   });
 
+  /// Opens the form as a dialog. A tap on the barrier does not close it: the
+  /// text typed would be lost.
+  static void show(
+    BuildContext context, {
+    required String productId,
+    required Function(ProductUnit) onComplete,
+    ProductUnit? unit,
+  }) {
+    showCenterDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => ProductUnitWidget(
+        productId: productId,
+        unit: unit,
+        onComplete: onComplete,
+      ),
+    );
+  }
+
   @override
   State<StatefulWidget> createState() => _ProductUnitWidgetState();
 }
@@ -42,15 +69,10 @@ class _ProductUnitWidgetState extends State<ProductUnitWidget> {
   final _formKey = GlobalKey<FormState>();
 
   final _unitController = TextEditingController();
-  final _unitFocus = FocusNode();
   final _sizeController = TextEditingController();
-  final _sizeFocus = FocusNode();
   final _costPriceController = TextEditingController();
-  final _costPriceFocus = FocusNode();
   final _volumeController = TextEditingController();
-  final _volumeFocus = FocusNode();
   final _barcodeController = TextEditingController();
-  final _barcodeFocus = FocusNode();
 
   String _volumeUnit = 'ml';
 
@@ -88,19 +110,14 @@ class _ProductUnitWidgetState extends State<ProductUnitWidget> {
     _viewModel.state.addListener(_onStateChanged);
     _errors = _viewModel.errors.listen(_showError);
     _completed = _viewModel.completed.listen(_onCompleted);
-    if (widget.unit != null) {
-      _sizeController.text = widget.unit!.size.toString();
-      _unitController.text = widget.unit!.unit;
-      _costPriceController.text = widget.unit!.costPrice.toString();
-      if (widget.unit!.volume == 0) {
-        _volumeController.text = '';
-      } else {
-        _volumeController.text = widget.unit!.volume.toString();
-      }
-      _barcodeController.text = widget.unit!.barcode;
-      if (widget.unit!.volumeUnit.isNotEmpty) {
-        _volumeUnit = widget.unit!.volumeUnit;
-      }
+    final unit = widget.unit;
+    if (unit != null) {
+      _sizeController.text = unit.size.toString();
+      _unitController.text = unit.unit;
+      _costPriceController.text = unit.costPrice.toString();
+      _volumeController.text = unit.volume == 0 ? '' : unit.volume.toString();
+      _barcodeController.text = unit.barcode;
+      if (unit.volumeUnit.isNotEmpty) _volumeUnit = unit.volumeUnit;
     }
     super.initState();
   }
@@ -112,314 +129,168 @@ class _ProductUnitWidgetState extends State<ProductUnitWidget> {
     _completed.cancel();
     _viewModel.dispose();
     _unitController.dispose();
-    _unitFocus.dispose();
     _sizeController.dispose();
-    _sizeFocus.dispose();
     _costPriceController.dispose();
-    _costPriceFocus.dispose();
     _barcodeController.dispose();
-    _barcodeFocus.dispose();
     _volumeController.dispose();
-    _volumeFocus.dispose();
-
     super.dispose();
+  }
+
+  void _save() {
+    final volume = _volumeController.text.trim();
+    final param = ProductUnitParam(
+      unit: _unitController.text.trim(),
+      size: int.parse(_sizeController.text.trim()),
+      costPrice: double.parse(_costPriceController.text.trim()),
+      volume: volume.isEmpty ? 0 : double.parse(volume),
+      barcode: _barcodeController.text.trim(),
+      productId: widget.productId,
+      volumeUnit: _volumeUnit,
+    );
+    final unit = widget.unit;
+    if (unit != null) {
+      _viewModel.run(() => _productRepo.updateProductUnitById(unit.id, param));
+    } else {
+      _viewModel.run(() => _productRepo.addProductUnit(param));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return _buildUnit();
+    final unit = widget.unit;
+    return AppFormDialogBody(
+      title: unit == null ? 'เพิ่มหน่วยนับใหม่' : 'แก้ไขหน่วยนับ ${unit.unit}',
+      actionLabel: 'ยืนยัน',
+      onAction: _save,
+      onBack: () => Navigator.of(context).pop(),
+      formKey: _formKey,
+      danger: unit != null && unit.size != 1 ? _buildDelete(unit) : null,
+      children: [
+        Text(
+          'โปรดระบุข้อมูลหน่วยนับของสินค้า',
+          style: Theme.of(context)
+              .textTheme
+              .titleMedium
+              ?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        ..._fields(),
+      ],
+    );
   }
 
-  Widget _buildUnit() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TitleBar(
-          title: widget.unit == null
-              ? "เพิ่มหน่วยนับใหม่"
-              : "แก้ไขหน่วยนับ ${widget.unit!.unit}",
-          onBack: () {
-            Navigator.of(context).pop();
-          },
-          action: 'ยืนยัน',
-          onAction: () {
-            if (_formKey.currentState!.validate()) {
-              if (widget.unit != null) {
-                _viewModel.run(() => _productRepo.updateProductUnitById(
-                      widget.unit!.id,
-                      ProductUnitParam(
-                        unit: _unitController.text,
-                        size: int.parse(_sizeController.text),
-                        costPrice: double.parse(_costPriceController.text),
-                        volume: _volumeController.text.isEmpty
-                            ? 0
-                            : double.parse(_volumeController.text),
-                        barcode: _barcodeController.text,
-                        productId: widget.productId,
-                        volumeUnit: _volumeUnit,
-                      ),
-                    ));
-              } else {
-                _viewModel.run(() => _productRepo.addProductUnit(
-                      ProductUnitParam(
-                        unit: _unitController.text,
-                        size: int.parse(_sizeController.text),
-                        costPrice: double.parse(_costPriceController.text),
-                        volume: _volumeController.text.isEmpty
-                            ? 0
-                            : double.parse(_volumeController.text),
-                        barcode: _barcodeController.text,
-                        productId: widget.productId,
-                        volumeUnit: _volumeUnit,
-                      ),
-                    ));
-              }
-            }
-          },
+  List<Widget> _fields() {
+    return [
+      TextFormField(
+        inputFormatters: [LengthLimitingTextInputFormatter(_unitNameMaxLength)],
+        controller: _unitController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(
+          context,
+          label: 'ชื่อหน่วยนับ',
+          hint: 'โปรดระบุชื่อหน่วยนับ',
         ),
-        const Divider(height: 1),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 64),
-                Text(
-                  'ข้อมูลหน่วยนับ',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).textPrimary,
-                  ),
+        validator: (value) => FormValidators.required(value, 'ชื่อหน่วยนับ'),
+      ),
+      TextFormField(
+        inputFormatters: [
+          LengthLimitingTextInputFormatter(_sizeMaxLength),
+          ...wholeNumberFormatters,
+        ],
+        controller: _sizeController,
+        readOnly: widget.unit != null && widget.unit!.size == 1,
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(context, label: 'ขนาดบรรจุ'),
+        validator: (value) =>
+            FormValidators.wholeNumber(value, label: 'ขนาดบรรจุ', min: 1),
+      ),
+      TextFormField(
+        inputFormatters: [
+          LengthLimitingTextInputFormatter(_moneyMaxLength),
+          ...moneyInputFormatters,
+        ],
+        controller: _costPriceController,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(
+          context,
+          label: 'ราคาทุนต่อหน่วย',
+          hint: 'โปรดระบุราคาทุนต่อหน่วย',
+        ),
+        validator: (value) =>
+            FormValidators.money(value, label: 'ราคาทุนต่อหน่วย'),
+      ),
+      TextFormField(
+        inputFormatters: [
+          LengthLimitingTextInputFormatter(_moneyMaxLength),
+          ...moneyInputFormatters,
+        ],
+        controller: _volumeController,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(
+          context,
+          label: 'ปริมาณหรือน้ำหนัก',
+          suffix: SizedBox(
+            width: _unitButtonSize,
+            height: _unitButtonSize,
+            child: InkWell(
+              onTap: _showVolumeUnitDialog,
+              child: Center(
+                child: Text(
+                  _volumeUnit,
+                  style:
+                      TextStyle(color: Theme.of(context).colorScheme.primary),
                 ),
-                SizedBox(height: 16),
-                Text(
-                  'โปรดระบุข้อมูลหน่วยนับของสินค้า',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: AppColors.of(context)
-                        .textPrimary
-                        .withValues(alpha: 0.6),
-                  ),
-                ),
-                const SizedBox(height: 32),
-                Form(
-                  key: _formKey,
-                  child: Column(
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(
-                            flex: 2,
-                            child: TextFormField(
-                              inputFormatters: [
-                                LengthLimitingTextInputFormatter(10),
-                              ],
-                              focusNode: _unitFocus,
-                              controller: _unitController,
-                              keyboardType: TextInputType.text,
-                              autovalidateMode:
-                                  AutovalidateMode.onUserInteraction,
-                              decoration: buildInputDecoration(
-                                context: context,
-                                labelText: 'ชื่อหน่วยนับ',
-                                hintText: 'โปรดระบุชื่อหน่วยนับ',
-                              ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'โปรดระบุชื่อหน่วยนับ';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Flexible(
-                            flex: 1,
-                            child: TextFormField(
-                              inputFormatters: [
-                                LengthLimitingTextInputFormatter(3),
-                              ],
-                              focusNode: _sizeFocus,
-                              controller: _sizeController,
-                              readOnly:
-                                  widget.unit != null && widget.unit!.size == 1,
-                              keyboardType: TextInputType.number,
-                              autovalidateMode:
-                                  AutovalidateMode.onUserInteraction,
-                              decoration: buildInputDecoration(
-                                context: context,
-                                labelText: 'ขนาดบรรจุ',
-                                hintText: '',
-                              ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'โปรดระบุขนาดบรรจุ';
-                                }
-                                if (int.tryParse(value) == null) {
-                                  return 'ขนาดบรรจุต้องเป็นตัวเลขเท่านั้น';
-                                } else if (int.parse(value) < 1) {
-                                  return 'ขนาดบรรจุต้องมากกว่า 0';
-                                }
-                                return null;
-                              },
-                            ),
-                          )
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Flexible(
-                            flex: 2,
-                            child: TextFormField(
-                              inputFormatters: [
-                                LengthLimitingTextInputFormatter(10),
-                              ],
-                              focusNode: _costPriceFocus,
-                              controller: _costPriceController,
-                              keyboardType: TextInputType.number,
-                              autovalidateMode:
-                                  AutovalidateMode.onUserInteraction,
-                              decoration: buildInputDecoration(
-                                context: context,
-                                labelText: 'ราคาทุนต่อหน่วย',
-                                hintText: 'โปรดระบุราคาทุนต่อหน่วย',
-                              ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'โปรดระบุราคาทุนต่อหน่วย';
-                                }
-                                if (double.tryParse(value) == null) {
-                                  return 'ราคาทุนต่อหน่วยต้องเป็นตัวเลขเท่านั้น';
-                                } else if (double.parse(value) <= 0) {
-                                  return 'ราคาทุนต่อหน่วยต้องมากกว่า 0';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Flexible(
-                            flex: 1,
-                            child: TextFormField(
-                              inputFormatters: [
-                                LengthLimitingTextInputFormatter(10),
-                              ],
-                              focusNode: _volumeFocus,
-                              controller: _volumeController,
-                              keyboardType: TextInputType.number,
-                              autovalidateMode:
-                                  AutovalidateMode.onUserInteraction,
-                              decoration: buildInputDecoration(
-                                context: context,
-                                labelText: 'ปริมาณหรือน้ำหนัก',
-                                hintText: '',
-                                suffix: SizedBox(
-                                  width: 40,
-                                  height: 40,
-                                  child: InkWell(
-                                    onTap: () {
-                                      _showVolumeUnitDialog();
-                                    },
-                                    child: Center(
-                                      child: Text(
-                                        _volumeUnit,
-                                        style: TextStyle(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .primary),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return null;
-                                }
-                                if (double.tryParse(value) == null) {
-                                  return 'ปริมาณต้องเป็นตัวเลขเท่านั้น';
-                                } else if (double.parse(value) <= 0) {
-                                  return 'ปริมาณต้องมากกว่า 0';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Flexible(
-                              child: TextFormField(
-                            inputFormatters: [
-                              LengthLimitingTextInputFormatter(20),
-                            ],
-                            focusNode: _barcodeFocus,
-                            controller: _barcodeController,
-                            keyboardType: TextInputType.text,
-                            autovalidateMode:
-                                AutovalidateMode.onUserInteraction,
-                            decoration: buildInputDecoration(
-                              context: context,
-                              labelText: 'บาร์โค้ด',
-                              hintText: 'โปรดระบุบาร์โค้ด',
-                            ),
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'โปรดระบุบาร์โค้ด';
-                              }
-                              return null;
-                            },
-                          )),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                  ),
-                ),
-                const Spacer(),
-                widget.unit != null && widget.unit!.size != 1
-                    ? TextButton(
-                        onPressed: () {
-                          showConfirmDialog(context,
-                              'ยืนยันการลบหน่วยนับ ${widget.unit!.unit}', () {
-                            _viewModel.run(() => _productRepo
-                                .removeProductUnitById(widget.unit!.id));
-                          });
-                        },
-                        child: Text(
-                          'ลบหน่วยนับ ${widget.unit!.unit}',
-                          style: const TextStyle(
-                            color: CustomColor.error,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      )
-                    : Container(),
-              ],
+              ),
             ),
           ),
-        )
-      ],
+        ),
+        validator: (value) => (value ?? '').trim().isEmpty
+            ? null
+            : FormValidators.money(value, label: 'ปริมาณ'),
+      ),
+      TextFormField(
+        inputFormatters: [LengthLimitingTextInputFormatter(_barcodeMaxLength)],
+        controller: _barcodeController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.done,
+        decoration: appFieldDecoration(
+          context,
+          label: 'บาร์โค้ด',
+          hint: 'โปรดระบุบาร์โค้ด',
+        ),
+        validator: (value) => FormValidators.required(value, 'บาร์โค้ด'),
+      ),
+    ];
+  }
+
+  Widget _buildDelete(ProductUnit unit) {
+    return TextButton(
+      onPressed: () {
+        showConfirmDialog(context, 'ยืนยันการลบหน่วยนับ ${unit.unit}', () {
+          _viewModel.run(() => _productRepo.removeProductUnitById(unit.id));
+        });
+      },
+      style: TextButton.styleFrom(
+        foregroundColor: CustomColor.error,
+        minimumSize: const Size.fromHeight(48),
+      ),
+      child: Text(
+        'ลบหน่วยนับ ${unit.unit}',
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
     );
   }
 
   void _showVolumeUnitDialog() {
     showCenterDialog(
       context: context,
-      minWidth: 320,
-      minHeight: 400,
-      maxHeight: 400,
-      maxWidth: 320,
+      minWidth: _volumeUnitDialogSize,
+      minHeight: _volumeUnitDialogHeight,
+      maxHeight: _volumeUnitDialogHeight,
+      maxWidth: _volumeUnitDialogSize,
       builder: (context) {
         return ProductVolumeUnitWidget(
           unit: _volumeUnit,

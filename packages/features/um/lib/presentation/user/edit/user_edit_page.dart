@@ -2,9 +2,13 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:common/core/error/failure.dart';
 import 'package:common/core/ext/widget_ext.dart';
-import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/theme/color.dart';
+import 'package:design_system/widgets/app_form.dart';
+import 'package:design_system/widgets/error_state.dart';
 import 'package:design_system/widgets/snack_bar.dart';
+import 'package:design_system/widgets/title_bar.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 
 // Project imports:
@@ -12,8 +16,9 @@ import 'package:um/domain/entities/user/user.dart';
 import 'package:um/hooks/use_remove_user.dart';
 import 'package:um/hooks/use_update_user.dart';
 import 'package:um/hooks/use_user_id.dart';
-import 'package:um/presentation/constants.dart';
 import 'package:um/presentation/core/widget/build_user.dart';
+
+const String _title = "แก้ไขผู้ใช้";
 
 class UserEditPage extends HookWidget {
   final String userId;
@@ -25,86 +30,120 @@ class UserEditPage extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reload = useState(0);
+    final userInfo = useUserId(userId, [reload.value]);
+    final edited = useState(false);
+
+    void back() => Navigator.pop(context, edited.value);
+
+    Widget loadingFrame(Widget body) => Column(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: TitleBar(title: _title, onBack: back),
+            ),
+            const Divider(height: 1),
+            Expanded(child: body),
+          ],
+        );
+
+    return Scaffold(
+      body: FutureBuilder<User>(
+        future: userInfo,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return loadingFrame(ErrorState(
+              message: toFailure(snapshot.error!).getMessage(),
+              onRetry: () => reload.value++,
+            ));
+          }
+          final user = snapshot.data;
+          if (user == null) {
+            return loadingFrame(
+                const Center(child: CircularProgressIndicator()));
+          }
+          return _UserEditForm(
+            user: user,
+            onBack: back,
+            onSaved: () => edited.value = true,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _UserEditForm extends HookWidget {
+  final User user;
+  final VoidCallback onBack;
+  final VoidCallback onSaved;
+
+  const _UserEditForm({
+    required this.user,
+    required this.onBack,
+    required this.onSaved,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final snackBar =
         CustomSnackBar(key: const Key("snackbar"), context: context);
+    final formKey = useMemoized(() => GlobalKey<FormState>());
+    final fields = useUserFormFields(user);
 
-    final viewNode = useFocusNode();
-    final userInfo = useUserId(userId);
-    final edit = useState(false);
+    String snapshot() => [
+          fields.firstName,
+          fields.lastName,
+          fields.phone,
+          fields.email,
+        ].map((c) => c.text.trim()).join('\u0000');
+    // What is saved, to tell edits from a form left as it was.
+    final saved = useRef<String?>(null);
+    saved.value ??= snapshot();
 
-    success(User user) {
+    final update = useUpdateUser(context, onSuccess: (User updated) {
       snackBar.hideAll();
-      snackBar.showSnackBar(text: "บันทึก ${user.username} สำเร็จ");
-      edit.value = true;
-    }
+      snackBar.showSnackBar(text: "บันทึก ${updated.username} สำเร็จ");
+      saved.value = snapshot();
+      onSaved();
+    });
+    final remove = useRemoveUser(context, onSuccess: (_) {
+      Navigator.pop(context, true);
+    });
 
-    final update = useUpdateUser(context, onSuccess: success);
-
-    buildBody() {
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(defaultPagePadding),
-        child: FutureBuilder(
-          future: userInfo,
-          builder: (BuildContext context, AsyncSnapshot<User> snapshot) {
-            if (snapshot.hasError) {
-              return Container();
-            } else if (snapshot.hasData) {
-              return buildUser(snapshot.requireData, (param) {
-                update(param);
-              });
-            } else {
-              return Center(
-                child: CircularProgressIndicator(
-                  strokeWidth: 6,
-                  color: Theme.of(context).colorScheme.primary,
-                  strokeCap: StrokeCap.round,
-                ),
-              );
-            }
-          },
-        ),
+    void confirmRemove() {
+      showConfirmDialog(
+        context,
+        "ต้องการลบผู้ใช้งาน ${user.username} ใช่หรือไม่?",
+        () => remove(user.id),
       );
     }
 
-    removeSuccess(User data) {
-      Navigator.pop(context, true);
-    }
-
-    final remove = useRemoveUser(context, onSuccess: removeSuccess);
-
-    confirm(User user) {
-      showConfirmDialog(
-          context, "ต้องการลบผู้ใช้งาน ${user.username} ใช่หรือไม่?", () {
-        remove(user.id);
-      });
-    }
-
-    buildAction() {
-      return [
-        IconButton(
-          onPressed: () {
-            userInfo.then((value) => confirm(value));
-          },
-          icon: const Icon(Icons.delete),
+    return AppFormPage(
+      title: _title,
+      actionLabel: "บันทึก",
+      onAction: () => update(fields.toParam(user.id)),
+      onBack: onBack,
+      formKey: formKey,
+      isDirty: () => snapshot() != saved.value,
+      danger: TextButton(
+        onPressed: confirmRemove,
+        style: TextButton.styleFrom(
+          foregroundColor: CustomColor.error,
+          minimumSize: const Size.fromHeight(48),
         ),
-      ];
-    }
-
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).requestFocus(viewNode),
-      child: Scaffold(
-        appBar: AppBar(
-          iconTheme: Theme.of(context).iconTheme,
-          backgroundColor: AppColors.of(context).surfaceRaised,
-          centerTitle: true,
-          title: Text(
-            "แก้ไขผู้ใช้",
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          actions: buildAction(),
+        child: const Text(
+          "ลบผู้ใช้",
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        body: buildBody(),
       ),
+      children: [
+        AppFormSection(
+          title: 'ข้อมูลผู้ใช้',
+          subtitle: 'แก้ไขชื่อและช่องทางติดต่อ',
+          children: [UserFieldsColumn(fields: fields)],
+        ),
+      ],
     );
   }
 }

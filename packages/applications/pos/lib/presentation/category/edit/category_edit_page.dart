@@ -1,4 +1,3 @@
-import 'package:design_system/theme/radius.dart';
 import 'dart:async';
 
 // Flutter imports:
@@ -6,19 +5,14 @@ import 'package:flutter/material.dart';
 
 // Package imports:
 import 'package:common/core/ext/widget_ext.dart';
-import 'package:pos/presentation/core/page_bar.dart';
-import 'package:design_system/widgets/buttons.dart';
-import 'package:design_system/widgets/snack_bar.dart';
-
-import 'package:design_system/widgets/page_container.dart';
+import 'package:common/core/form/form_validators.dart';
+import 'package:design_system/design_system.dart';
 
 // Project imports:
 import 'package:pos/container.dart';
 import 'package:pos/domain/model/category/category.dart';
 import 'package:pos/domain/model/category/param.dart';
 import 'package:pos/localizations/language/languages.dart';
-import 'package:pos/presentation/constants.dart';
-import 'package:design_system/theme/app_colors.dart';
 import 'category_edit_view_model.dart';
 
 class CategoryEditPage extends StatefulWidget {
@@ -31,25 +25,24 @@ class CategoryEditPage extends StatefulWidget {
 }
 
 class _CategoryEditPageState extends State<CategoryEditPage> {
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _formKey = GlobalKey<FormState>();
 
-  final _nameEditingController = TextEditingController();
-  final _valueEditingController = TextEditingController();
-  final _descriptionEditingController = TextEditingController();
-
-  final _viewNode = FocusNode();
-  final _nameNode = FocusNode();
-  final _valueNode = FocusNode();
-  final _descriptionNode = FocusNode();
+  late final _nameEditingController =
+      TextEditingController(text: widget.category.name);
+  late final _valueEditingController =
+      TextEditingController(text: widget.category.value);
+  late final _descriptionEditingController =
+      TextEditingController(text: widget.category.description);
 
   late CustomSnackBar _snackBar;
+
   late CategoryEditViewModel _viewModel;
   late StreamSubscription<String> _errors;
   late StreamSubscription<Category> _updated;
   late StreamSubscription<Category> _removed;
 
   bool _loadingShown = false;
-  bool? _requireCustomerOrder = false;
+  late bool _requireCustomerOrder = widget.category.requireCustomerOrder;
 
   @override
   void initState() {
@@ -60,8 +53,7 @@ class _CategoryEditPageState extends State<CategoryEditPage> {
     _updated = _viewModel.updated.listen(_onUpdated);
     _removed = _viewModel.removed.listen(_onRemoved);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _setupCategory(widget.category);
-      _viewModel.getCategoryById(widget.category.id);
+      if (mounted) _viewModel.getCategoryById(widget.category.id);
     });
   }
 
@@ -97,9 +89,9 @@ class _CategoryEditPageState extends State<CategoryEditPage> {
     _errors.cancel();
     _updated.cancel();
     _removed.cancel();
-    _nameNode.dispose();
-    _valueNode.dispose();
-    _descriptionNode.dispose();
+    _nameEditingController.dispose();
+    _valueEditingController.dispose();
+    _descriptionEditingController.dispose();
     _viewModel.dispose();
     super.dispose();
   }
@@ -108,170 +100,73 @@ class _CategoryEditPageState extends State<CategoryEditPage> {
   Widget build(BuildContext context) {
     _snackBar = CustomSnackBar(key: const Key("snackbar"), context: context);
     return Scaffold(
-      key: _scaffoldKey,
-      appBar: buildPageBar(
-        context,
-        Languages.of(context).categoryEditTitle,
-        actions: _buildAction(context),
+      body: AppFormPage(
+        title: Languages.of(context).categoryEditTitle,
+        actionLabel: 'ยืนยัน',
+        onAction: () => _viewModel.updateCategoryById(
+            widget.category.id, _getCategoryParam()),
+        onBack: () => Navigator.maybePop(context),
+        formKey: _formKey,
+        danger: _buildDelete(context),
+        children: _sections(context),
       ),
-      body: _buildBody(context),
     );
   }
 
-  void _setupCategory(Category category) {
-    _nameEditingController.text = category.name;
-    _valueEditingController.text = category.value;
-    _descriptionEditingController.text = category.description;
-    setState(() {
-      _requireCustomerOrder = category.requireCustomerOrder;
-    });
-  }
-
-  List<Widget> _buildAction(BuildContext context) {
+  List<Widget> _sections(BuildContext context) {
     return [
-      IconButton(
-        tooltip: Languages.of(context).deleteCategory,
-        splashRadius: 20,
-        onPressed: () {
-          _showRemoveCategoryConfirm(context, widget.category);
-        },
-        icon: const Icon(Icons.delete),
+      AppFormSection(
+        title: 'ข้อมูลประเภทสินค้า',
+        subtitle: 'โปรดระบุชื่อและรหัสของประเภทสินค้า',
+        children: [
+          TextFormField(
+            controller: _nameEditingController,
+            keyboardType: TextInputType.text,
+            textInputAction: TextInputAction.next,
+            decoration: appFieldDecoration(context, label: 'ชื่อประเภท*'),
+            validator: (value) => FormValidators.required(value, 'ชื่อประเภท'),
+          ),
+          TextFormField(
+            controller: _valueEditingController,
+            keyboardType: TextInputType.text,
+            textInputAction: TextInputAction.next,
+            decoration: appFieldDecoration(context, label: 'รหัส*'),
+            validator: (value) => FormValidators.required(value, 'รหัส'),
+          ),
+          TextFormField(
+            controller: _descriptionEditingController,
+            keyboardType: TextInputType.text,
+            textInputAction: TextInputAction.done,
+            decoration: appFieldDecoration(context, label: 'คำอธิบาย'),
+          ),
+        ],
+      ),
+      AppFormSection(
+        title: 'การขาย',
+        children: [
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(Languages.of(context).requireCustomerOrder),
+            value: _requireCustomerOrder,
+            onChanged: (newValue) =>
+                setState(() => _requireCustomerOrder = newValue ?? false),
+            controlAffinity: ListTileControlAffinity.leading,
+          ),
+        ],
       ),
     ];
   }
 
-  Widget _buildBody(BuildContext context) {
-    return SingleChildScrollView(
-      child: PageContainer(
-        maxWidth: 640,
-        padding: const EdgeInsets.all(defaultPagePadding),
-        child: Column(
-          children: <Widget>[
-            _buildForm(context),
-            const Padding(
-              padding: EdgeInsets.only(top: defaultPagePadding),
-            ),
-            _buildUpdateButton(),
-          ],
-        ),
+  Widget _buildDelete(BuildContext context) {
+    return TextButton(
+      onPressed: () => _showRemoveCategoryConfirm(context, widget.category),
+      style: TextButton.styleFrom(
+        foregroundColor: CustomColor.error,
+        minimumSize: const Size.fromHeight(48),
       ),
-    );
-  }
-
-  Column _buildForm(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        _buildTextFormField(
-          context,
-          _nameNode,
-          _nameEditingController,
-          "Name*",
-          TextInputType.text,
-          _valueNode,
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        _buildTextFormField(
-          context,
-          _valueNode,
-          _valueEditingController,
-          "Value*",
-          TextInputType.text,
-          _descriptionNode,
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        _buildTextFormField(
-          context,
-          _descriptionNode,
-          _descriptionEditingController,
-          "Description",
-          TextInputType.text,
-          _viewNode,
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        CheckboxListTile(
-          title: Text(Languages.of(context).requireCustomerOrder),
-          value: _requireCustomerOrder,
-          onChanged: (newValue) {
-            setState(() {
-              _requireCustomerOrder = newValue;
-            });
-          },
-          controlAffinity:
-              ListTileControlAffinity.leading, //  <-- leading Checkbox
-        )
-      ],
-    );
-  }
-
-  SizedBox _buildTextFormField(
-    BuildContext context,
-    FocusNode focusNode,
-    TextEditingController controller,
-    String labelText,
-    TextInputType textInputType,
-    FocusNode nextNode,
-  ) {
-    final Size size = MediaQuery.of(context).size;
-    return SizedBox(
-      width: size.width,
-      height: 50,
-      child: TextFormField(
-        focusNode: focusNode,
-        controller: controller,
-        keyboardType: textInputType,
-        decoration: InputDecoration(
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            borderSide: BorderSide(
-              color: AppColors.of(context).surfaceSunken,
-            ),
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            borderSide: BorderSide(
-              color: AppColors.of(context).surfaceSunken,
-            ),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            borderSide: BorderSide(
-              color: AppColors.of(context).surfaceSunken,
-            ),
-          ),
-          focusColor: AppColors.of(context).textHint,
-          hoverColor: AppColors.of(context).surfaceSunken,
-          fillColor: AppColors.of(context).surfaceSunken,
-          filled: true,
-          labelText: labelText,
-        ),
-        cursorColor: AppColors.of(context).textHint,
-        onFieldSubmitted: (term) {
-          fieldFocusChange(context, focusNode, nextNode);
-        },
-      ),
-    );
-  }
-
-  SizedBox _buildUpdateButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: ButtonWidget(
-        key: const Key("update"),
-        onClicked: () {
-          _viewModel.updateCategoryById(
-              widget.category.id, _getCategoryParam());
-        },
-        text: Languages.of(context).saveButton,
+      child: Text(
+        Languages.of(context).deleteCategory,
+        style: const TextStyle(fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -284,10 +179,10 @@ class _CategoryEditPageState extends State<CategoryEditPage> {
 
   CategoryParam _getCategoryParam() {
     return CategoryParam(
-      name: _nameEditingController.text,
-      value: _valueEditingController.text,
-      description: _descriptionEditingController.text,
-      requireCustomerOrder: _requireCustomerOrder ?? false,
+      name: _nameEditingController.text.trim(),
+      value: _valueEditingController.text.trim(),
+      description: _descriptionEditingController.text.trim(),
+      requireCustomerOrder: _requireCustomerOrder,
     );
   }
 }

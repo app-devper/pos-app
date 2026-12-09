@@ -2,7 +2,11 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:common/localizations/localizations_delegate.dart';
+import 'package:design_system/theme/spacing.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 // Project imports:
 import 'package:pos/container.dart';
@@ -12,6 +16,8 @@ import 'package:pos/domain/model/receive/receive_item.dart';
 import 'package:pos/domain/repositories/product_repository.dart';
 import 'package:pos/presentation/receive/manage/receive_item_dialog.dart';
 import 'package:pos/presentation/stock_count/manage/stock_count_item_picker_view_model.dart';
+import '../../../support/app_languages.dart';
+import '../../../support/form_harness.dart';
 
 class PickerCatalogue implements ProductRepository {
   final List<Product> products;
@@ -66,15 +72,13 @@ Future<ReceiveItem? Function()> _openDialog(WidgetTester tester,
       StockCountItemPickerViewModel(productRepo: PickerCatalogue(catalogue)));
   ReceiveItem? added;
   await tester.pumpWidget(MaterialApp(
+    localizationsDelegates: [CommonLocalizationsDelegate(), thaiLanguages],
     home: Scaffold(
       body: Builder(
         builder: (context) => TextButton(
           onPressed: () async {
-            added = await showDialog<ReceiveItem>(
-              context: context,
-              builder: (_) =>
-                  ReceiveItemDialog(receiveId: 'r1', products: pageProducts),
-            );
+            added = await ReceiveItemDialog.show(context,
+                receiveId: 'r1', products: pageProducts);
           },
           child: const Text('open'),
         ),
@@ -103,9 +107,8 @@ Future<void> _completeLine(WidgetTester tester) async {
       find.widgetWithText(TextFormField, 'จำนวน (ชิ้น)'), '5');
   await tester.enterText(find.widgetWithText(TextFormField, 'เลขล็อต'), 'L1');
   await tester.enterText(
-      find.widgetWithText(TextFormField, 'วันหมดอายุ (YYYY-MM-DD)'),
-      '2030-01-31');
-  await tester.tap(find.text('เพิ่มรายการ'));
+      find.widgetWithText(TextFormField, 'วันหมดอายุ'), '31/01/2030');
+  await tester.tap(find.widgetWithText(TextButton, 'ยืนยัน'));
   await tester.pumpAndSettle();
 }
 
@@ -164,5 +167,113 @@ void main() {
     expect(added()?.productId, 'p2');
     expect(added()?.costPrice, 7.5);
     expect(added()?.quantity, 5);
+  });
+
+  testWidgets('the fields of a receipt line are one md gap apart',
+      (tester) async {
+    // Arrange
+    final catalogue = [pickerProduct('p1', 'Paracetamol', 5)];
+
+    // Act
+    await _openDialog(tester, pageProducts: catalogue, catalogue: catalogue);
+
+    // Assert
+    final fields = [
+      'สินค้า',
+      'จำนวน (หน่วยหลัก)',
+      'ต้นทุนต่อหน่วย',
+      'เลขล็อต',
+      'วันหมดอายุ',
+    ].map(formField).toList();
+    for (var i = 1; i < fields.length; i++) {
+      final gap = tester.getTopLeft(fields[i]).dy -
+          tester.getBottomLeft(fields[i - 1]).dy;
+      expect(gap, AppSpacing.md, reason: 'between field ${i - 1} and $i');
+    }
+  });
+
+  testWidgets('the expiry is chosen with the date picker', (tester) async {
+    // Arrange
+    final catalogue = [pickerProduct('p1', 'Paracetamol', 5)];
+    await _openDialog(tester, pageProducts: catalogue, catalogue: catalogue);
+
+    // Act
+    await tester.tap(find.byTooltip('เลือกวันหมดอายุ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    // Assert: today, as DD/MM/YYYY, like the lot form
+    final text = tester.widget<TextField>(formField('วันหมดอายุ')).controller!;
+    expect(text.text, DateFormat('dd/MM/yyyy').format(DateTime.now()));
+  });
+
+  testWidgets('a mistyped or impossible expiry is refused at its field',
+      (tester) async {
+    // Arrange
+    final catalogue = [pickerProduct('p1', 'Paracetamol', 5)];
+    final added = await _openDialog(tester,
+        pageProducts: catalogue, catalogue: catalogue);
+    await _pick(tester, 'para', 'Paracetamol');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'จำนวน (ชิ้น)'), '5');
+    await tester.enterText(find.widgetWithText(TextFormField, 'เลขล็อต'), 'L1');
+
+    // Act: blank
+    await tester.tap(find.widgetWithText(TextButton, 'ยืนยัน'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.text('กรุณากรอกวันหมดอายุ'), findsOneWidget);
+
+    // Act: a day that does not exist
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'วันหมดอายุ'), '31/02/2030');
+    await tester.tap(find.widgetWithText(TextButton, 'ยืนยัน'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.text('รูปแบบวันที่ไม่ถูกต้อง'), findsOneWidget);
+    expect(added(), isNull);
+  });
+
+  testWidgets('a tap outside does not close the dialog', (tester) async {
+    // Arrange
+    final catalogue = [pickerProduct('p1', 'Paracetamol', 5)];
+    await _openDialog(tester, pageProducts: catalogue, catalogue: catalogue);
+
+    // Act
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.byType(ReceiveItemDialog), findsOneWidget);
+  });
+
+  testWidgets('no overflow with the keyboard up and large text',
+      (tester) async {
+    // Arrange
+    final catalogue = [pickerProduct('p1', 'Paracetamol', 5)];
+    await _openDialog(tester, pageProducts: catalogue, catalogue: catalogue);
+    useKeyboardPhone(tester);
+    await tester.pumpAndSettle();
+
+    // Act
+    await tester.enterText(find.widgetWithText(TextFormField, 'เลขล็อต'), 'L');
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on a wide screen the dialog is at most 640 px wide',
+      (tester) async {
+    // Arrange / Act
+    final catalogue = [pickerProduct('p1', 'Paracetamol', 5)];
+    await _openDialog(tester, pageProducts: catalogue, catalogue: catalogue);
+
+    // Assert
+    expect(tester.getSize(find.byType(AppFormDialogBody)).width,
+        lessThanOrEqualTo(640));
   });
 }

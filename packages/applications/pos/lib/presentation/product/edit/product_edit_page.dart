@@ -1,17 +1,13 @@
-import 'package:design_system/theme/radius.dart';
-import 'package:design_system/theme/color.dart';
 import 'dart:async';
 
 // Flutter imports:
 import 'package:flutter/material.dart';
-import 'package:design_system/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 
 // Package imports:
 import 'package:common/core/ext/widget_ext.dart';
-import 'package:design_system/widgets/title_bar.dart';
-
-import 'package:design_system/widgets/page_container.dart';
+import 'package:common/core/form/form_validators.dart';
+import 'package:design_system/design_system.dart';
 
 // Project imports:
 import 'package:pos/presentation/core/readable_option.dart';
@@ -20,7 +16,6 @@ import 'package:pos/domain/model/core/core.dart';
 import 'package:pos/domain/model/product/param.dart';
 import 'package:pos/domain/model/product/product.dart';
 import 'package:pos/domain/model/product/request_drug_info.dart';
-import 'package:pos/presentation/core/core_widget.dart';
 import 'product_delete_question.dart';
 import 'product_edit_view_model.dart';
 
@@ -43,6 +38,7 @@ class ProductEditPage extends StatefulWidget {
 }
 
 class _ProductEditPageState extends State<ProductEditPage> {
+  final _formKey = GlobalKey<FormState>();
   final _nameEditingController = TextEditingController();
   final _descriptionEditingController = TextEditingController();
   final _minStockEditingController = TextEditingController();
@@ -59,8 +55,6 @@ class _ProductEditPageState extends State<ProductEditPage> {
   final _registrationNoController = TextEditingController();
   final _drugRegistrationsController = TextEditingController();
 
-  final _nameNode = FocusNode();
-  final _descriptionNode = FocusNode();
   bool _isControlled = false;
 
   late ProductEditViewModel _viewModel;
@@ -72,6 +66,11 @@ class _ProductEditPageState extends State<ProductEditPage> {
   final List<ItemType> _productStatus = productStatus;
 
   bool _loadingShown = false;
+
+  /// What the form held once the product loaded: it is dirty once that
+  /// changes.
+  late String _baseline;
+  bool _saved = false;
 
   /// The product as just loaded: its stock decides what a delete asks.
   Product? _loaded;
@@ -85,8 +84,14 @@ class _ProductEditPageState extends State<ProductEditPage> {
     _viewModel.state.addListener(_onStateChanged);
     _subscriptions.addAll([
       _viewModel.loaded.listen(_onLoaded),
-      _viewModel.updated.listen((_) => widget.onEdit()),
-      _viewModel.removed.listen((_) => widget.onRemove()),
+      _viewModel.updated.listen((_) {
+        _saved = true;
+        widget.onEdit();
+      }),
+      _viewModel.removed.listen((_) {
+        _saved = true;
+        widget.onRemove();
+      }),
       _viewModel.errors.listen(_showError),
     ]);
     // After the first frame: the load raises the loading dialog, and showing
@@ -96,7 +101,35 @@ class _ProductEditPageState extends State<ProductEditPage> {
       if (mounted) _viewModel.getProductById(widget.product.id);
     });
     _setupProduct(widget.product);
+    _baseline = _snapshot();
   }
+
+  List<TextEditingController> get _controllers => [
+        _nameEditingController,
+        _descriptionEditingController,
+        _minStockEditingController,
+        _genericNameController,
+        _drugTypeController,
+        _dosageFormController,
+        _strengthController,
+        _indicationController,
+        _dosageController,
+        _sideEffectsController,
+        _contraindicationsController,
+        _storageConditionController,
+        _manufacturerController,
+        _registrationNoController,
+        _drugRegistrationsController,
+      ];
+
+  String _snapshot() => [
+        _category?.type,
+        _status?.type,
+        _isControlled,
+        ..._controllers.map((c) => c.text),
+      ].join('\u0000');
+
+  bool _isDirty() => !_saved && _snapshot() != _baseline;
 
   void _onStateChanged() {
     final state = _viewModel.state.value;
@@ -109,13 +142,20 @@ class _ProductEditPageState extends State<ProductEditPage> {
     }
   }
 
+  /// A refetch that lands after the user started typing must not overwrite
+  /// their edits: it only refreshes [_loaded], and the baseline stays.
   void _onLoaded(Product product) {
+    if (_isDirty()) {
+      setState(() => _loaded = product);
+      return;
+    }
     setState(() {
       _loaded = product;
       _category = findCategoryType(product.category);
       _status = findProductStatus(product.status);
     });
     _setupProduct(product);
+    _baseline = _snapshot();
   }
 
   /// This used to be `consumeError()` and nothing else: a failed save cleared
@@ -137,8 +177,9 @@ class _ProductEditPageState extends State<ProductEditPage> {
       subscription.cancel();
     }
     _viewModel.state.removeListener(_onStateChanged);
-    _nameNode.dispose();
-    _descriptionNode.dispose();
+    for (final controller in _controllers) {
+      controller.dispose();
+    }
 
     _viewModel.dispose();
     super.dispose();
@@ -146,23 +187,71 @@ class _ProductEditPageState extends State<ProductEditPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return AppFormPage(
+      title: widget.product.name,
+      actionLabel: 'ยืนยัน',
+      onAction: () =>
+          _viewModel.updateProductById(widget.product.id, _getProductParam()),
+      onBack: widget.onBack,
+      formKey: _formKey,
+      isDirty: _isDirty,
+      danger: _buildDelete(),
       children: [
-        TitleBar(
-          title: widget.product.name,
-          onBack: () {
-            widget.onBack();
-          },
-          action: "ยืนยัน",
-          onAction: () {
-            _viewModel.updateProductById(widget.product.id, _getProductParam());
-          },
+        AppFormSection(
+          title: 'ข้อมูลทั่วไป',
+          subtitle: 'โปรดระบุข้อมูลสินค้า',
+          children: _infoFields(),
         ),
-        const Divider(height: 1),
-        Expanded(
-          child: _buildBody(),
-        )
+        AppFormSection(
+          title: 'ข้อมูลสต็อกขั้นต่ำ',
+          children: [_minStockField()],
+        ),
+        AppFormSection(title: 'ข้อมูลยา', children: _drugInfoFields()),
+        AppFormSection(
+          title: 'ทะเบียนยา',
+          children: [
+            TextFormField(
+              controller: _drugRegistrationsController,
+              keyboardType: TextInputType.text,
+              textInputAction: TextInputAction.done,
+              decoration: appFieldDecoration(
+                context,
+                label: 'ทะเบียนยา (คั่นด้วยเครื่องหมาย ,)',
+                hint: 'เช่น KHY9, KHY10',
+              ),
+            ),
+          ],
+        ),
       ],
+    );
+  }
+
+  Widget _buildDelete() {
+    return TextButton(
+      onPressed: () => _showConfirmDialog(context),
+      style: TextButton.styleFrom(
+        foregroundColor: CustomColor.error,
+        minimumSize: const Size.fromHeight(48),
+      ),
+      child: const Text(
+        'ลบสินค้า',
+        style: TextStyle(fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+
+  Widget _minStockField() {
+    return TextFormField(
+      inputFormatters: [
+        LengthLimitingTextInputFormatter(10),
+        ...wholeNumberFormatters,
+      ],
+      controller: _minStockEditingController,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.next,
+      decoration: appFieldDecoration(context, label: 'สต็อกขั้นต่ำ', hint: '0'),
+      validator: (value) =>
+          FormValidators.wholeNumber(value, label: 'สต็อกขั้นต่ำ'),
     );
   }
 
@@ -188,404 +277,176 @@ class _ProductEditPageState extends State<ProductEditPage> {
     }
   }
 
-  Widget _buildBody() {
-    return SingleChildScrollView(
-      child: PageContainer(
-        maxWidth: 640,
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          children: <Widget>[
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.card),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'ข้อมูลทั่วไป',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: 16),
-                    Text(
-                      'โปรดระบุข้อมูลสินค้า',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: AppColors.of(context)
-                            .textPrimary
-                            .withValues(alpha: 0.6),
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    _buildFormInfo(),
-                    const SizedBox(height: 8),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.card),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'ข้อมูลสต็อกขั้นต่ำ',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      inputFormatters: [
-                        LengthLimitingTextInputFormatter(10),
-                      ],
-                      controller: _minStockEditingController,
-                      keyboardType: TextInputType.number,
-                      decoration: buildInputDecoration(
-                        context: context,
-                        labelText: 'สต็อกขั้นต่ำ',
-                        hintText: '0',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.card),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'ข้อมูลยา',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _buildDrugInfoForm(),
-                    const SizedBox(height: 8),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.card),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'ทะเบียนยา',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _drugRegistrationsController,
-                      keyboardType: TextInputType.text,
-                      decoration: buildInputDecoration(
-                        context: context,
-                        labelText: 'ทะเบียนยา (คั่นด้วยเครื่องหมาย ,)',
-                        hintText: 'เช่น KHY9, KHY10',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 60),
-            TextButton(
-              onPressed: () => _showConfirmDialog(context),
-              child: const Text(
-                "ลบสินค้า",
-                style: TextStyle(
-                  color: CustomColor.error,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            )
-          ],
+  List<Widget> _infoFields() {
+    return [
+      DropdownButtonFormField<ItemType>(
+        // A long option at a large text size shortens instead of
+        // overflowing the field.
+        isExpanded: true,
+        decoration: appFieldDecoration(
+          context,
+          label: 'ประเภทสินค้า',
+          hint: 'โปรดเลือกประเภทสินค้า',
+        ),
+        initialValue: _category,
+        onChanged: (value) => setState(() => _category = value),
+        items: _categories.map((value) {
+          return readableOption(value, value.name);
+        }).toList(),
+      ),
+      TextFormField(
+        inputFormatters: [LengthLimitingTextInputFormatter(50)],
+        controller: _nameEditingController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(
+          context,
+          label: 'ชื่อสินค้า',
+          hint: 'โปรดระบุชื่อสินค้า',
+        ),
+        validator: (value) => FormValidators.required(value, 'ชื่อสินค้า'),
+      ),
+      TextFormField(
+        inputFormatters: [LengthLimitingTextInputFormatter(100)],
+        controller: _descriptionEditingController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(
+          context,
+          label: 'คำอธิบายสินค้า',
+          hint: 'โปรดระบุคำอธิบายสินค้า',
         ),
       ),
-    );
+      DropdownButtonFormField<ItemType>(
+        isExpanded: true,
+        decoration: appFieldDecoration(
+          context,
+          label: 'การแสดงข้อมูลสินค้า',
+          hint: 'โปรดเลือกการแสดงข้อมูลสินค้า',
+        ),
+        initialValue: _status,
+        onChanged: (value) => setState(() => _status = value),
+        items: _productStatus.map((value) {
+          return readableOption(value, value.name);
+        }).toList(),
+      ),
+    ];
   }
 
-  Column _buildFormInfo() {
-    return Column(
-      children: <Widget>[
-        DropdownButtonFormField<ItemType>(
-          // A long option at a large text size shortens instead of
-          // overflowing the field.
-          isExpanded: true,
-          validator: (value) {
-            return null;
-          },
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ประเภทสินค้า',
-            hintText: 'โปรดเลือกประเภทสินค้า',
-          ),
-          initialValue: _category,
-          onChanged: (value) {
-            setState(() {
-              _category = value;
-            });
-          },
-          items: _categories.map((ItemType value) {
-            return readableOption(value, value.name);
-          }).toList(),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          inputFormatters: [
-            LengthLimitingTextInputFormatter(50),
-          ],
-          focusNode: _nameNode,
-          controller: _nameEditingController,
-          keyboardType: TextInputType.text,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ชื่อสินค้า',
-            hintText: 'โปรดระบุชื่อสินค้า',
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'โปรดระบุชื่อสินค้า';
-            }
-            return null;
-          },
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          inputFormatters: [
-            LengthLimitingTextInputFormatter(100),
-          ],
-          focusNode: _descriptionNode,
-          controller: _descriptionEditingController,
-          keyboardType: TextInputType.text,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'คำอธิบายสินค้า',
-            hintText: 'โปรดระบุคำอธิบายสินค้า',
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return null;
-            }
-            return null;
-          },
-        ),
-        const SizedBox(height: 16),
-        DropdownButtonFormField<ItemType>(
-          // A long option at a large text size shortens instead of
-          // overflowing the field.
-          isExpanded: true,
-          validator: (value) {
-            return null;
-          },
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'การแสดงข้อมูลสินค้า',
-            hintText: 'โปรดเลือกการแสดงข้อมูลสินค้า',
-          ),
-          initialValue: _status,
-          onChanged: (value) {
-            setState(() {
-              _status = value;
-            });
-          },
-          items: _productStatus.map((ItemType value) {
-            return readableOption(value, value.name);
-          }).toList(),
-        ),
-      ],
-    );
+  List<Widget> _drugInfoFields() {
+    return [
+      TextFormField(
+        controller: _genericNameController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration:
+            appFieldDecoration(context, label: 'ชื่อสามัญ (Generic Name)'),
+      ),
+      TextFormField(
+        controller: _drugTypeController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(context, label: 'ประเภทยา (Drug Type)'),
+      ),
+      TextFormField(
+        controller: _dosageFormController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration:
+            appFieldDecoration(context, label: 'รูปแบบยา (Dosage Form)'),
+      ),
+      TextFormField(
+        controller: _strengthController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(context, label: 'ความแรง (Strength)'),
+      ),
+      TextFormField(
+        controller: _indicationController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration:
+            appFieldDecoration(context, label: 'ข้อบ่งใช้ (Indication)'),
+      ),
+      TextFormField(
+        controller: _dosageController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(context, label: 'ขนาดยา (Dosage)'),
+      ),
+      TextFormField(
+        controller: _sideEffectsController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration:
+            appFieldDecoration(context, label: 'ผลข้างเคียง (Side Effects)'),
+      ),
+      TextFormField(
+        controller: _contraindicationsController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(context,
+            label: 'ข้อห้ามใช้ (Contraindications)'),
+      ),
+      TextFormField(
+        controller: _storageConditionController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration: appFieldDecoration(context, label: 'เงื่อนไขการเก็บรักษา'),
+      ),
+      TextFormField(
+        controller: _manufacturerController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration:
+            appFieldDecoration(context, label: 'ผู้ผลิต (Manufacturer)'),
+      ),
+      TextFormField(
+        controller: _registrationNoController,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration:
+            appFieldDecoration(context, label: 'เลขทะเบียน (Registration No)'),
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('ยาควบคุม (Controlled)'),
+        value: _isControlled,
+        onChanged: (value) => setState(() => _isControlled = value),
+      ),
+    ];
   }
 
-  Column _buildDrugInfoForm() {
-    return Column(
-      children: <Widget>[
-        TextFormField(
-          controller: _genericNameController,
-          keyboardType: TextInputType.text,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ชื่อสามัญ (Generic Name)',
-            hintText: '',
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _drugTypeController,
-          keyboardType: TextInputType.text,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ประเภทยา (Drug Type)',
-            hintText: '',
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _dosageFormController,
-          keyboardType: TextInputType.text,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'รูปแบบยา (Dosage Form)',
-            hintText: '',
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _strengthController,
-          keyboardType: TextInputType.text,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ความแรง (Strength)',
-            hintText: '',
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _indicationController,
-          keyboardType: TextInputType.text,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ข้อบ่งใช้ (Indication)',
-            hintText: '',
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _dosageController,
-          keyboardType: TextInputType.text,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ขนาดยา (Dosage)',
-            hintText: '',
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _sideEffectsController,
-          keyboardType: TextInputType.text,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ผลข้างเคียง (Side Effects)',
-            hintText: '',
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _contraindicationsController,
-          keyboardType: TextInputType.text,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ข้อห้ามใช้ (Contraindications)',
-            hintText: '',
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _storageConditionController,
-          keyboardType: TextInputType.text,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'เงื่อนไขการเก็บรักษา',
-            hintText: '',
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _manufacturerController,
-          keyboardType: TextInputType.text,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'ผู้ผลิต (Manufacturer)',
-            hintText: '',
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _registrationNoController,
-          keyboardType: TextInputType.text,
-          decoration: buildInputDecoration(
-            context: context,
-            labelText: 'เลขทะเบียน (Registration No)',
-            hintText: '',
-          ),
-        ),
-        const SizedBox(height: 16),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('ยาควบคุม (Controlled)'),
-          value: _isControlled,
-          onChanged: (value) {
-            setState(() {
-              _isControlled = value;
-            });
-          },
-        ),
-      ],
-    );
-  }
+  List<TextEditingController> get _drugControllers => [
+        _genericNameController,
+        _drugTypeController,
+        _dosageFormController,
+        _strengthController,
+        _indicationController,
+        _dosageController,
+        _sideEffectsController,
+        _contraindicationsController,
+        _storageConditionController,
+        _manufacturerController,
+        _registrationNoController,
+      ];
 
   RequestDrugInfo? _getDrugInfo() {
-    final hasData = _genericNameController.text.isNotEmpty ||
-        _drugTypeController.text.isNotEmpty ||
-        _dosageFormController.text.isNotEmpty ||
-        _strengthController.text.isNotEmpty ||
-        _indicationController.text.isNotEmpty ||
-        _dosageController.text.isNotEmpty ||
-        _sideEffectsController.text.isNotEmpty ||
-        _contraindicationsController.text.isNotEmpty ||
-        _storageConditionController.text.isNotEmpty ||
-        _manufacturerController.text.isNotEmpty ||
-        _registrationNoController.text.isNotEmpty ||
-        _isControlled;
+    final hasData =
+        _drugControllers.any((c) => c.text.trim().isNotEmpty) || _isControlled;
     if (!hasData) return null;
     return RequestDrugInfo(
-      genericName: _genericNameController.text,
-      drugType: _drugTypeController.text,
-      dosageForm: _dosageFormController.text,
-      strength: _strengthController.text,
-      indication: _indicationController.text,
-      dosage: _dosageController.text,
-      sideEffects: _sideEffectsController.text,
-      contraindications: _contraindicationsController.text,
-      storageCondition: _storageConditionController.text,
-      manufacturer: _manufacturerController.text,
-      registrationNo: _registrationNoController.text,
+      genericName: _genericNameController.text.trim(),
+      drugType: _drugTypeController.text.trim(),
+      dosageForm: _dosageFormController.text.trim(),
+      strength: _strengthController.text.trim(),
+      indication: _indicationController.text.trim(),
+      dosage: _dosageController.text.trim(),
+      sideEffects: _sideEffectsController.text.trim(),
+      contraindications: _contraindicationsController.text.trim(),
+      storageCondition: _storageConditionController.text.trim(),
+      manufacturer: _manufacturerController.text.trim(),
+      registrationNo: _registrationNoController.text.trim(),
       isControlled: _isControlled,
     );
   }
@@ -601,11 +462,10 @@ class _ProductEditPageState extends State<ProductEditPage> {
   }
 
   ProductParam _getProductParam() {
-    final minStock = int.tryParse(_minStockEditingController.text) ?? 0;
     return ProductParam(
-      name: _nameEditingController.text,
+      name: _nameEditingController.text.trim(),
       nameEn: null,
-      description: _descriptionEditingController.text,
+      description: _descriptionEditingController.text.trim(),
       price: 0,
       costPrice: 0,
       quantity: 0,
@@ -616,7 +476,7 @@ class _ProductEditPageState extends State<ProductEditPage> {
       expireDate: null,
       receiveId: null,
       status: _status?.type ?? "",
-      minStock: minStock,
+      minStock: int.parse(_minStockEditingController.text.trim()),
       drugInfo: _getDrugInfo(),
       drugRegistrations: _getDrugRegistrations(),
     );

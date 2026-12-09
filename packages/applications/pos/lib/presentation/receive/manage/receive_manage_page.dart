@@ -7,7 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:common/core/ext/widget_ext.dart';
 import 'package:common/core/error/failure.dart';
 import 'package:pos/presentation/core/page_bar.dart';
+import 'package:design_system/theme/color.dart';
+import 'package:design_system/theme/spacing.dart';
+import 'package:design_system/widgets/app_card.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:design_system/widgets/buttons.dart';
+import 'package:design_system/widgets/page_container.dart';
 import 'package:design_system/widgets/snack_bar.dart';
 import 'package:intl/intl.dart';
 
@@ -39,9 +44,10 @@ class _ReceiveManagePageState extends State<ReceiveManagePage> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _format = NumberFormat("#,##0.00", "en_US");
 
+  final _formKey = GlobalKey<FormState>();
+
   final _referenceEditingController = TextEditingController();
 
-  final _viewNode = FocusNode();
   final _referenceNode = FocusNode();
 
   late CustomSnackBar _snackBar;
@@ -136,7 +142,6 @@ class _ReceiveManagePageState extends State<ReceiveManagePage> {
     _viewModel.state.removeListener(_onStateChanged);
     _referenceEditingController.dispose();
     _referenceNode.dispose();
-    _viewNode.dispose();
 
     _viewModel.dispose();
     super.dispose();
@@ -148,78 +153,62 @@ class _ReceiveManagePageState extends State<ReceiveManagePage> {
 
     return Scaffold(
       key: _scaffoldKey,
-      appBar: buildPageBar(
-        context,
-        Languages.of(context).receiveManageTitle,
-        actions: [
-          IconButton(
-            tooltip: Languages.of(context).deleteReceive,
-            splashRadius: 20,
-            onPressed: () {
-              if (_receive != null && !_receive!.isImported) {
-                _showRemoveAlertDialog(context);
-              }
-            },
-            icon: const Icon(Icons.delete),
-          ),
-        ],
-      ),
+      appBar: buildPageBar(context, Languages.of(context).receiveManageTitle),
       body: _buildBody(context),
     );
   }
 
-  Container _buildBody(BuildContext context) {
-    final button =
-        _receive == null ? _buildAddButton() : _buildAddProductButton();
-    return Container(
-      padding: const EdgeInsets.all(defaultPagePadding),
-      child: Column(
-        children: <Widget>[
-          if (_receive != null && !_state.itemsReady)
-            TextButton(
-                onPressed: () => _viewModel.getReceiveItemsById(_receive!.id),
-                child: const Text('โหลดรายการอีกครั้ง')),
-          AbsorbPointer(
-              absorbing: _receive?.isImported == true,
-              child: _buildForm(context)),
-          const SizedBox(height: 12),
-          if (_receive?.isImported == true)
-            const Text('นำเข้าสต็อกแล้ว', key: Key('receive-imported'))
-          else
-            button,
-          const SizedBox(height: 12),
-          _buildProductLots(),
-          _buildTotalCost(),
-          if (_receive != null &&
-              !_receive!.isImported &&
-              _receiveItems.isNotEmpty)
-            TextButton(
-              key: const Key('import-receive'),
-              onPressed: () => showConfirmDialog(
-                  context, 'ยืนยันนำใบรับสินค้าเข้าสต็อก?', () async {
-                final saved = await _viewModel.updateReceiveById(
-                    _receive!.id, _getUpdateReceiveParam());
-                if (saved) await _viewModel.importReceive(_receive!.id);
-              }),
-              child: const Text('นำเข้าสต็อก'),
-            ),
-        ],
+  bool get _isDraft => _receive != null && !_receive!.isImported;
+
+  Widget _buildBody(BuildContext context) {
+    final sections = <Widget>[
+      if (_receive != null && !_state.itemsReady)
+        TextButton(
+            onPressed: () => _viewModel.getReceiveItemsById(_receive!.id),
+            child: const Text('โหลดรายการอีกครั้ง')),
+      AbsorbPointer(
+          absorbing: _receive?.isImported == true, child: _buildInfoSection()),
+      if (_receive == null)
+        _buildAddButton()
+      else if (_receive!.isImported)
+        const Text('นำเข้าสต็อกแล้ว',
+            key: Key('receive-imported'), textAlign: TextAlign.center)
+      else
+        _buildAddProductButton(),
+      if (_receive != null) _buildLinesSection(),
+      if (_isDraft) _buildDraftActions(),
+      if (_isDraft) _buildDelete(),
+    ];
+    return AppForm(
+      formKey: _formKey,
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: PageContainer(
+          maxWidth: appFormMaxWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < sections.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.lg),
+                sections[i],
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Column _buildForm(BuildContext context) {
-    return Column(
-      children: <Widget>[
+  Widget _buildInfoSection() {
+    return AppFormSection(
+      title: 'ข้อมูลใบรับสินค้า',
+      children: [
         _buildSuppliers(),
-        const SizedBox(height: 12),
-        buildTextFormField(
-          context,
-          _referenceNode,
-          _referenceEditingController,
-          "หมายเลขอางอิง",
-          TextInputType.text,
-          _viewNode,
+        TextFormField(
+          controller: _referenceEditingController,
+          focusNode: _referenceNode,
+          textInputAction: TextInputAction.done,
+          decoration: appFieldDecoration(context, label: 'หมายเลขอ้างอิง'),
         ),
       ],
     );
@@ -241,88 +230,133 @@ class _ReceiveManagePageState extends State<ReceiveManagePage> {
     );
   }
 
-  Expanded _buildProductLots() {
-    return Expanded(
-      child: ListView.builder(
-        itemCount: _receiveItems.length,
-        itemBuilder: (context, index) {
-          final content = _receiveItems[index];
-          return ReceiveLineTile(
-            line: content,
-            imported: _receive?.isImported == true,
-            onDelete: () {
-              if (!_receive!.isImported) {
-                _showRemoveItemAlertDialog(context, index);
-              }
-            },
-          );
-        },
+  Widget _buildLinesSection() {
+    final lines = [
+      for (var index = 0; index < _receiveItems.length; index++) ...[
+        if (index > 0) const Divider(height: 1),
+        ReceiveLineTile(
+          line: _receiveItems[index],
+          imported: _receive?.isImported == true,
+          onDelete: () {
+            if (!_receive!.isImported) {
+              _showRemoveItemAlertDialog(context, index);
+            }
+          },
+        ),
+      ],
+    ];
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'รายการสินค้า',
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (lines.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Text('ยังไม่มีรายการสินค้า', textAlign: TextAlign.center),
+            )
+          else
+            ...lines,
+          const Divider(height: AppSpacing.lg),
+          _buildTotalCost(),
+        ],
       ),
     );
   }
 
-  Row _buildTotalCost() {
+  Widget _buildTotalCost() {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.start,
       children: <Widget>[
         Text(Languages.of(context).totalCost),
         Expanded(
           child: Text(
             '฿${_format.format(_totalCost)}',
             textAlign: TextAlign.end,
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
-        const SizedBox(width: 20),
-        if (_receive != null && !_receive!.isImported) _buildUpdateButton()
       ],
     );
   }
 
-  SizedBox _buildAddButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: ButtonWidget(
-        key: const Key("add"),
-        onClicked: () {
-          if (_receive == null) {
-            _viewModel.createReceive(_getReceiveParam());
-          }
-        },
-        text: "สร้างใบรับสินค้า",
-      ),
+  Widget _buildAddButton() {
+    return ButtonWidget(
+      key: const Key("add"),
+      onClicked: () => submitForm(_formKey, () {
+        if (_receive == null) {
+          _viewModel.createReceive(_getReceiveParam());
+        }
+      }),
+      text: "สร้างใบรับสินค้า",
     );
   }
 
-  SizedBox _buildUpdateButton() {
-    return SizedBox(
-      width: 100,
-      height: 50,
-      child: ButtonWidget(
-        key: const Key("update"),
-        onClicked: () {
-          if (_receive != null) {
+  Widget _buildAddProductButton() {
+    return OutlinedButton.icon(
+      key: const Key("product"),
+      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+      onPressed: _addReceiveItem,
+      icon: const Icon(Icons.add),
+      label: const Text("เพิ่มรายการสินค้า"),
+    );
+  }
+
+  /// Save, and import into stock: the second asks before it changes stock.
+  Widget _buildDraftActions() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton(
+          key: const Key("update"),
+          style:
+              OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+          onPressed: () => submitForm(_formKey, () {
             _viewModel.updateReceiveById(
                 _receive!.id, _getUpdateReceiveParam());
-          }
-        },
-        text: "บันทึก",
-      ),
+          }),
+          child: const Text("บันทึก"),
+        ),
+        if (_receiveItems.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          FilledButton(
+            key: const Key('import-receive'),
+            style:
+                FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+            onPressed: () => submitForm(
+              _formKey,
+              () => showConfirmDialog(context, 'ยืนยันนำใบรับสินค้าเข้าสต็อก?',
+                  () async {
+                final saved = await _viewModel.updateReceiveById(
+                    _receive!.id, _getUpdateReceiveParam());
+                if (saved) await _viewModel.importReceive(_receive!.id);
+              }),
+            ),
+            child: const Text('นำเข้าสต็อก'),
+          ),
+        ],
+      ],
     );
   }
 
-  SizedBox _buildAddProductButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: ButtonWidget(
-        key: const Key("product"),
-        onClicked: () {
-          if (_receive != null) {
-            _addReceiveItem();
-          }
-        },
-        text: "เพิ่มรายการสินค้า",
+  Widget _buildDelete() {
+    return TextButton(
+      key: const Key('delete-receive'),
+      onPressed: () => _showRemoveAlertDialog(context),
+      style: TextButton.styleFrom(
+        foregroundColor: CustomColor.error,
+        minimumSize: const Size.fromHeight(48),
+      ),
+      child: Text(
+        Languages.of(context).deleteReceive,
+        style: const TextStyle(fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -330,14 +364,14 @@ class _ReceiveManagePageState extends State<ReceiveManagePage> {
   ReceiveParam _getReceiveParam() {
     return ReceiveParam(
       supplierId: _supplier?.id ?? "",
-      reference: _referenceEditingController.text,
+      reference: _referenceEditingController.text.trim(),
     );
   }
 
   UpdateReceiveParam _getUpdateReceiveParam({List<ReceiveItem>? items}) {
     return UpdateReceiveParam(
       supplierId: _supplier?.id ?? "",
-      reference: _referenceEditingController.text,
+      reference: _referenceEditingController.text.trim(),
       totalCost: _totalCost,
       items: items ?? _receiveItems,
     );
@@ -366,11 +400,8 @@ class _ReceiveManagePageState extends State<ReceiveManagePage> {
     try {
       final products = await sl<ProductRepository>().getProducts();
       if (!mounted) return;
-      final item = await showDialog<ReceiveItem>(
-        context: context,
-        builder: (_) =>
-            ReceiveItemDialog(receiveId: _receive!.id, products: products),
-      );
+      final item = await ReceiveItemDialog.show(context,
+          receiveId: _receive!.id, products: products);
       if (!mounted || item == null) return;
       await _viewModel.updateReceiveById(_receive!.id,
           _getUpdateReceiveParam(items: [..._receiveItems, item]));

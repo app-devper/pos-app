@@ -6,11 +6,13 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:design_system/widgets/title_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Project imports:
 import 'package:pos/domain/model/supplier/supplier.dart';
 import 'package:pos/presentation/receive/main/receives_widget.dart';
+import 'package:pos/presentation/receive/manage/receive_item_dialog.dart';
 import '../pump.dart';
 import 'form_driver.dart';
 import 'product_picker.dart';
@@ -20,9 +22,9 @@ import 'package:pos/presentation/receive/manage/receive_line_tile.dart';
 const _manageTile = 'ใบรับสินค้า';
 const _searchHint = 'ค้นหาเลขที่ใบรับสินค้า...';
 const _supplierField = 'ร้านขายสินค้า';
-const _itemDialogTitle = 'เพิ่มรายการรับสินค้า';
 
-/// The add-supplier form has no validation; pos-api takes any address.
+/// The add-supplier form needs a name and an address; pos-api takes any
+/// address.
 const _supplierAddress = 'E2E';
 
 final _list = find.byType(ReceivesWidget);
@@ -37,8 +39,8 @@ final _createButton = find.byKey(const Key('add'));
 final _addItemButton = find.byKey(const Key('product'));
 final _importButton = find.byKey(const Key('import-receive'));
 final _importedMarker = find.byKey(const Key('receive-imported'));
-final _itemDialog = find.ancestor(
-    of: find.text(_itemDialogTitle), matching: find.byType(AlertDialog));
+final _itemDialog = find.byType(ReceiveItemDialog);
+final _deleteButton = find.byKey(const Key('delete-receive'));
 
 /// One line of a receipt.
 class ReceiptItem {
@@ -55,7 +57,8 @@ class ReceiptItem {
   final double cost;
   final String lot;
 
-  /// YYYY-MM-DD, as the dialog takes it.
+  /// YYYY-MM-DD; the dialog takes it as DD/MM/YYYY, so it is converted when
+  /// typed.
   final String expiry;
 }
 
@@ -131,7 +134,7 @@ class ReceiveRobot {
       await _addSupplier(supplierName);
     }
     await form.choose(_supplierField, supplierName);
-    await form.enter('หมายเลขอางอิง', reference);
+    await form.enter('หมายเลขอ้างอิง', reference);
     await tester.tap(_createButton.hitTestable());
     await tester.pump();
     await form.awaitOutcome(_addItemButton);
@@ -149,19 +152,23 @@ class ReceiveRobot {
     ];
   }
 
-  /// The picker's add button, the add-supplier form, and back; the receipt
-  /// page reloads its suppliers on return.
+  /// The picker's add button, the add-supplier form (a TitleBar page: ยืนยัน
+  /// at the right, ปิด at the left), and back; the receipt page reloads its
+  /// suppliers on return.
   Future<void> _addSupplier(String name) async {
     await tester.tap(find.byKey(const Key('supplier')).hitTestable());
     await tester.pump();
-    final page = shell.appBarTitle('เพิ่มร้านค้า');
+    final page = find
+        .descendant(
+            of: find.byType(TitleBar), matching: find.text('เพิ่มร้านค้า'))
+        .hitTestable();
     await pumpUntilFound(tester, page);
-    await form.enter('Name*', name);
-    await form.enter('Address*', _supplierAddress);
-    await tester.tap(find.byKey(const Key('add')).hitTestable());
-    await tester.pump();
+    await form.enter('ชื่อผู้ขาย*', name);
+    await form.enter('ที่อยู่*', _supplierAddress);
+    await shell.tapTitleBarAction('ยืนยัน');
     await shell.expectSnackbar('เพิ่ม $name สำเร็จ');
-    await _back(page);
+    await shell.closeDialog();
+    await pumpUntilGone(tester, page);
     await pumpUntil(tester, () => _supplierOptions().contains(name),
         'the supplier picker to offer $name');
   }
@@ -191,16 +198,15 @@ class ReceiveRobot {
         within: _itemDialog, prefix: true);
     await form.enter('ต้นทุนต่อหน่วย', _money(item.cost), within: _itemDialog);
     await form.enter('เลขล็อต', item.lot, within: _itemDialog);
-    await form.enter('วันหมดอายุ (YYYY-MM-DD)', item.expiry,
+    await form.enter('วันหมดอายุ', _typedDate(item.expiry),
         within: _itemDialog);
     await tester.tap(find
         .descendant(
             of: _itemDialog,
-            matching: find.widgetWithText(FilledButton, 'เพิ่มรายการ'))
+            matching: find.widgetWithText(TextButton, 'ยืนยัน'))
         .hitTestable());
     await tester.pump();
-    // The line can show while the dialog is still fading out, and the dialog
-    // is an AlertDialog, which the error watch would take for an alert.
+    // The line can show while the dialog is still fading out.
     await form.awaitClosed(_itemDialog);
     await form.awaitOutcome(itemRow(item));
   }
@@ -220,7 +226,10 @@ class ReceiveRobot {
     // The 'บันทึกสำเร็จ' bar from adding the line covers this button
     // until it closes by itself.
     await shell.waitForSnackbarToClose();
-    await pumpUntilFound(tester, _importButton.hitTestable());
+    await pumpUntilFound(tester, _importButton);
+    // The page scrolls: on a small screen the button is below the fold.
+    await tester.ensureVisible(_importButton);
+    await tester.pump();
     await tester.tap(_importButton.hitTestable());
     await tester.pump();
     await shell.confirm();
@@ -235,17 +244,24 @@ class ReceiveRobot {
     expect(_importButton, findsNothing);
   }
 
-  /// The AppBar's delete (the lines have delete icons too) and its confirm;
+  /// The red 'ลบใบรับสินค้า' at the end of the page (the lines have delete
+  /// icons too; the button is there only for a draft) and its confirm;
   /// returns once the list is back.
   Future<void> deleteDraft() async {
-    await tester.tap(find
-        .descendant(
-            of: find.byType(AppBar), matching: find.byIcon(Icons.delete))
-        .hitTestable());
+    await pumpUntilFound(tester, _deleteButton);
+    await tester.ensureVisible(_deleteButton);
+    await tester.pump();
+    await tester.tap(_deleteButton.hitTestable());
     await tester.pump();
     await shell.confirm();
     await pumpUntilGone(tester, shell.appBarTitle('รับสินค้า'));
     await _awaitListLoaded();
+  }
+
+  /// A YYYY-MM-DD date as the dialog's date field takes it: DD/MM/YYYY.
+  static String _typedDate(String yyyyMmDd) {
+    final parts = yyyyMmDd.split('-');
+    return '${parts[2]}/${parts[1]}/${parts[0]}';
   }
 
   /// A cost as the dialog and the line show it: two decimals.

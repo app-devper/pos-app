@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:design_system/widgets/title_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Project imports:
@@ -87,8 +88,8 @@ class StockCountRobot {
       .descendant(of: _manage, matching: find.textContaining(pattern))
       .hitTestable();
 
-  /// The AppBar back arrow: the form or detail back to the list, or the
-  /// list back to จัดการ.
+  /// The AppBar back arrow: the detail back to the list, or the list back to
+  /// จัดการ (the new-count form has [leaveNew]).
   Future<void> leave() async {
     final back = ShellRobot.backArrow.hitTestable().last;
     final page = find.ancestor(of: back, matching: find.byType(Scaffold));
@@ -100,7 +101,11 @@ class StockCountRobot {
 
   // --- A new count ----------------------------------------------------------
 
-  Finder get newCountTitle => shell.appBarTitle(_newTitle);
+  /// The new-count form is a TitleBar page (ปิด at the left, บันทึก at the
+  /// right), not an AppBar page.
+  Finder get newCountTitle => find
+      .descendant(of: find.byType(TitleBar), matching: find.text(_newTitle))
+      .hitTestable();
 
   /// The list's AppBar add. A success bar from the receipt page may still
   /// show; it closes by itself, so the form's 'เพิ่มสินค้า' is waited for,
@@ -114,12 +119,14 @@ class StockCountRobot {
     await shell.expectScreenWithoutError(newCountTitle);
   }
 
-  /// The AppBar check, which submits the count.
-  Future<void> submit() async {
-    await tester.tap(find
-        .descendant(of: find.byType(AppBar), matching: find.byIcon(Icons.check))
-        .hitTestable());
-    await tester.pump();
+  /// The TitleBar's 'บันทึก', which submits the count.
+  Future<void> submit() => shell.tapTitleBarAction('บันทึก');
+
+  /// The form's 'ปิด', back to the list.
+  Future<void> leaveNew() async {
+    final leaving = _manage.evaluate().first;
+    await shell.closeDialog();
+    await pumpUntil(tester, () => !leaving.mounted, 'the form to close');
   }
 
   /// From the list: a new count noted [note], of [productName]'s [lot]

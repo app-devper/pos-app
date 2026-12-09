@@ -11,9 +11,10 @@ import 'package:design_system/widgets/title_bar.dart';
 Future<void> showRightDialog(
   BuildContext context, {
   required WidgetBuilder builder,
+  bool barrierDismissible = true,
 }) {
   return showDialog<void>(
-    barrierDismissible: true,
+    barrierDismissible: barrierDismissible,
     context: context,
     builder: (BuildContext context) {
       final screenWidth = MediaQuery.of(context).size.width;
@@ -40,8 +41,10 @@ void showCenterDialog({
   double minHeight = 600,
   double maxWidth = 640,
   double maxHeight = 600,
+  bool barrierDismissible = true,
 }) {
   showDialog(
+    barrierDismissible: barrierDismissible,
     context: context,
     builder: (BuildContext dialogContext) {
       final screenSize = MediaQuery.of(dialogContext).size;
@@ -62,7 +65,7 @@ void showCenterDialog({
         body: GestureDetector(
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
-          onTap: () => Navigator.of(context).pop(),
+          onTap: barrierDismissible ? () => Navigator.of(context).pop() : () {},
           child: GestureDetector(
             excludeFromSemantics: true,
             onTap: () {},

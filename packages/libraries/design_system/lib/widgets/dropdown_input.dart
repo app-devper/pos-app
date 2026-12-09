@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 // Project imports:
 import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/theme/radius.dart';
+import 'package:design_system/widgets/app_form.dart';
 
 class DropdownInput<T> extends StatelessWidget {
   final String hintText;
@@ -12,6 +14,13 @@ class DropdownInput<T> extends StatelessWidget {
   final void Function(T?) onChanged;
   final bool enable;
 
+  /// Shown at the field once the user has touched the form, or on save.
+  final String? Function(T?)? validator;
+
+  /// Replaces the default, which is `appFieldDecoration` labelled [hintText]:
+  /// the same look as a text field.
+  final InputDecoration? decoration;
+
   const DropdownInput({
     super.key,
     this.hintText = '',
@@ -20,6 +29,8 @@ class DropdownInput<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.enable = true,
+    this.validator,
+    this.decoration,
   });
 
   @override
@@ -29,15 +40,13 @@ class DropdownInput<T> extends StatelessWidget {
       isExpanded: true,
       elevation: 1,
       padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-      decoration: InputDecoration(
-        enabled: enable,
-        labelText: hintText,
-        labelStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: AppColors.of(context).textSecondary,
-        ),
-      ),
+      validator: validator,
+      decoration: decoration ??
+          appFieldDecoration(context, label: hintText).copyWith(
+            enabled: enable,
+          ),
       dropdownColor: AppColors.of(context).surfaceRaised,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.card),
       initialValue: value,
       // The closed dropdown shows the chosen option as plain text, read with
       // the field's label.

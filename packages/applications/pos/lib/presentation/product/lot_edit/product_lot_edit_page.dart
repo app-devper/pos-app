@@ -5,19 +5,18 @@ import 'package:flutter/material.dart';
 
 // Package imports:
 import 'package:common/core/ext/widget_ext.dart';
-import 'package:pos/presentation/core/page_bar.dart';
-import 'package:design_system/widgets/buttons.dart';
+import 'package:common/core/form/form_validators.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:design_system/widgets/snack_bar.dart';
-
-import 'package:design_system/widgets/page_container.dart';
 
 // Project imports:
 import 'package:pos/container.dart';
 import 'package:pos/domain/model/product/param.dart';
 import 'package:pos/domain/model/product/product_lot.dart';
 import 'package:pos/localizations/language/languages.dart';
-import 'package:pos/presentation/constants.dart';
 import 'product_lot_edit_view_model.dart';
+
+const _quantityLabel = 'จำนวน';
 
 class ProductLotEditPage extends StatefulWidget {
   final ProductLot productLot;
@@ -29,7 +28,7 @@ class ProductLotEditPage extends StatefulWidget {
 }
 
 class _ProductLotEditPageState extends State<ProductLotEditPage> {
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _formKey = GlobalKey<FormState>();
 
   final _nameEditingController = TextEditingController();
   final _quantityEditingController = TextEditingController();
@@ -37,12 +36,7 @@ class _ProductLotEditPageState extends State<ProductLotEditPage> {
   final _expireDateEditingController = TextEditingController();
   final _costPriceEditingController = TextEditingController();
 
-  final _viewNode = FocusNode();
-  final _nameNode = FocusNode();
   final _quantityNode = FocusNode();
-  final _lotNumberNode = FocusNode();
-  final _costPriceNode = FocusNode();
-  final _expireDateNode = FocusNode();
 
   late CustomSnackBar _snackBar;
   late ProductLotEditViewModel _viewModel;
@@ -102,11 +96,16 @@ class _ProductLotEditPageState extends State<ProductLotEditPage> {
     _errors.cancel();
     _loaded.cancel();
     _updated.cancel();
-    _viewNode.dispose();
-    _nameNode.dispose();
-    _costPriceNode.dispose();
+    for (final controller in [
+      _nameEditingController,
+      _quantityEditingController,
+      _lotNumberEditingController,
+      _expireDateEditingController,
+      _costPriceEditingController,
+    ]) {
+      controller.dispose();
+    }
     _quantityNode.dispose();
-    _expireDateNode.dispose();
 
     _viewModel.dispose();
     super.dispose();
@@ -116,113 +115,57 @@ class _ProductLotEditPageState extends State<ProductLotEditPage> {
   Widget build(BuildContext context) {
     _snackBar = CustomSnackBar(key: const Key("snackbar"), context: context);
     return Scaffold(
-      key: _scaffoldKey,
-      appBar: buildPageBar(
-        context,
-        Languages.of(context).productLotEditTitle,
+      body: AppFormPage(
+        title: Languages.of(context).productLotEditTitle,
+        actionLabel: Languages.of(context).saveButton,
+        onAction: _save,
+        onBack: () => Navigator.maybePop(context),
+        formKey: _formKey,
+        children: [
+          AppFormSection(
+            title: 'ข้อมูลล็อต',
+            subtitle: 'แก้ไขได้เฉพาะจำนวน',
+            children: [
+              _readOnlyField(_nameEditingController, 'ชื่อสินค้า'),
+              _readOnlyField(_lotNumberEditingController, 'เลขล็อต'),
+              _readOnlyField(_costPriceEditingController, 'ราคาทุน'),
+              _readOnlyField(_expireDateEditingController, 'วันหมดอายุ'),
+            ],
+          ),
+          AppFormSection(
+            title: 'จำนวนคงเหลือ',
+            children: [
+              TextFormField(
+                controller: _quantityEditingController,
+                focusNode: _quantityNode,
+                inputFormatters: wholeNumberFormatters,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                decoration:
+                    appFieldDecoration(context, label: '$_quantityLabel*'),
+                validator: (value) =>
+                    FormValidators.wholeNumber(value, label: _quantityLabel),
+              ),
+            ],
+          ),
+        ],
       ),
-      body: _buildBody(context),
     );
   }
 
-  Widget _buildBody(BuildContext context) {
-    return SingleChildScrollView(
-      child: PageContainer(
-        maxWidth: 640,
-        padding: const EdgeInsets.all(defaultPagePadding),
-        child: Column(
-          children: <Widget>[
-            _buildForm(context),
-            const Padding(
-              padding: EdgeInsets.only(top: 20),
-            ),
-            _buildUpdateButton(),
-          ],
-        ),
-      ),
+  Widget _readOnlyField(TextEditingController controller, String label) {
+    return TextFormField(
+      controller: controller,
+      readOnly: true,
+      decoration: appFieldDecoration(context, label: label),
     );
   }
 
-  Column _buildForm(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        buildTextFormFieldReadOnly(
-          context,
-          _nameNode,
-          _nameEditingController,
-          "Name*",
-          TextInputType.text,
-          _viewNode,
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        buildTextFormFieldReadOnly(
-          context,
-          _costPriceNode,
-          _costPriceEditingController,
-          "Cost Price*",
-          const TextInputType.numberWithOptions(decimal: true),
-          _viewNode,
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        buildTextFormField(
-          context,
-          _quantityNode,
-          _quantityEditingController,
-          "Quantity",
-          const TextInputType.numberWithOptions(),
-          _viewNode,
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        buildTextFormFieldReadOnly(
-          context,
-          _lotNumberNode,
-          _lotNumberEditingController,
-          "Lot Number*",
-          TextInputType.text,
-          _viewNode,
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        buildTextFormFieldReadOnly(
-          context,
-          _expireDateNode,
-          _expireDateEditingController,
-          "Expire Date*",
-          TextInputType.text,
-          _viewNode,
-        ),
-      ],
-    );
-  }
-
-  SizedBox _buildUpdateButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: ButtonWidget(
-        key: const Key("update"),
-        onClicked: () {
-          final quantity = int.tryParse(_quantityEditingController.text.trim());
-          if (quantity == null || quantity < 0) {
-            _snackBar.showErrorSnackBar('ระบุจำนวนเต็มตั้งแต่ 0 ขึ้นไป');
-            return;
-          }
-          _viewModel.updateProductLot(
-            widget.productLot.id,
-            UpdateProductLotQuantityParam(quantity: quantity),
-          );
-        },
-        text: Languages.of(context).saveButton,
+  void _save() {
+    _viewModel.updateProductLot(
+      widget.productLot.id,
+      UpdateProductLotQuantityParam(
+        quantity: int.parse(_quantityEditingController.text.trim()),
       ),
     );
   }

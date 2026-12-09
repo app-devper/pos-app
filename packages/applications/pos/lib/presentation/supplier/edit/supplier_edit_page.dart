@@ -5,18 +5,14 @@ import 'package:flutter/material.dart';
 
 // Package imports:
 import 'package:common/core/ext/widget_ext.dart';
-import 'package:pos/presentation/core/page_bar.dart';
-import 'package:design_system/widgets/buttons.dart';
-import 'package:design_system/widgets/snack_bar.dart';
-
-import 'package:design_system/widgets/page_container.dart';
+import 'package:common/core/form/form_validators.dart';
+import 'package:design_system/design_system.dart';
 
 // Project imports:
 import 'package:pos/container.dart';
 import 'package:pos/domain/model/supplier/param.dart';
 import 'package:pos/domain/model/supplier/supplier.dart';
 import 'package:pos/localizations/language/languages.dart';
-import 'package:pos/presentation/constants.dart';
 import 'package:pos/presentation/supplier/edit/supplier_edit_view_model.dart';
 
 class SupplierEditPage extends StatefulWidget {
@@ -29,18 +25,19 @@ class SupplierEditPage extends StatefulWidget {
 }
 
 class _SupplierEditPageState extends State<SupplierEditPage> {
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _formKey = GlobalKey<FormState>();
 
-  final _nameEditingController = TextEditingController();
-  final _addressEditingController = TextEditingController();
-  final _phoneEditingController = TextEditingController();
-  final _taxIdEditingController = TextEditingController();
-
-  final _viewNode = FocusNode();
-  final _nameNode = FocusNode();
-  final _addressNode = FocusNode();
-  final _phoneNode = FocusNode();
-  final _taxIdNode = FocusNode();
+  late final _nameEditingController =
+      TextEditingController(text: widget.supplier.name);
+  late final _addressEditingController =
+      TextEditingController(text: widget.supplier.address);
+  // An older supplier saved without an address can still be edited.
+  late final bool _addressRequired =
+      widget.supplier.address.trim().isNotEmpty;
+  late final _phoneEditingController =
+      TextEditingController(text: widget.supplier.phone);
+  late final _taxIdEditingController =
+      TextEditingController(text: widget.supplier.taxId);
 
   late CustomSnackBar _snackBar;
 
@@ -59,9 +56,6 @@ class _SupplierEditPageState extends State<SupplierEditPage> {
     _errors = _viewModel.errors.listen(_showError);
     _updated = _viewModel.updated.listen(_onUpdated);
     _removed = _viewModel.removed.listen(_onRemoved);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _setupData(widget.supplier);
-    });
   }
 
   void _showError(String message) {
@@ -96,12 +90,10 @@ class _SupplierEditPageState extends State<SupplierEditPage> {
     _errors.cancel();
     _updated.cancel();
     _removed.cancel();
-    _viewNode.dispose();
-    _nameNode.dispose();
-    _addressNode.dispose();
-    _phoneNode.dispose();
-    _taxIdNode.dispose();
-
+    _nameEditingController.dispose();
+    _addressEditingController.dispose();
+    _phoneEditingController.dispose();
+    _taxIdEditingController.dispose();
     _viewModel.dispose();
     super.dispose();
   }
@@ -110,116 +102,76 @@ class _SupplierEditPageState extends State<SupplierEditPage> {
   Widget build(BuildContext context) {
     _snackBar = CustomSnackBar(key: const Key("snackbar"), context: context);
     return Scaffold(
-      key: _scaffoldKey,
-      appBar: buildPageBar(
-        context,
-        Languages.of(context).supplierEditTitle,
-        actions: _buildAction(context),
+      body: AppFormPage(
+        title: Languages.of(context).supplierEditTitle,
+        actionLabel: 'ยืนยัน',
+        onAction: () => _viewModel.updateSupplierById(
+            widget.supplier.id, _getSupplierParam()),
+        onBack: () => Navigator.maybePop(context),
+        formKey: _formKey,
+        danger: _buildDelete(context),
+        children: [
+          AppFormSection(
+            title: 'ข้อมูลผู้ขาย',
+            subtitle: 'โปรดระบุชื่อและที่อยู่ของผู้ขาย',
+            children: [
+              TextFormField(
+                controller: _nameEditingController,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.next,
+                decoration: appFieldDecoration(context, label: 'ชื่อผู้ขาย*'),
+                validator: (value) =>
+                    FormValidators.required(value, 'ชื่อผู้ขาย'),
+              ),
+              TextFormField(
+                controller: _addressEditingController,
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.next,
+                minLines: 2,
+                maxLines: 3,
+                decoration: appFieldDecoration(
+                  context,
+                  label: _addressRequired ? 'ที่อยู่*' : 'ที่อยู่',
+                ),
+                validator: (value) => _addressRequired
+                    ? FormValidators.required(value, 'ที่อยู่')
+                    : null,
+              ),
+            ],
+          ),
+          AppFormSection(
+            title: 'การติดต่อและภาษี',
+            children: [
+              TextFormField(
+                controller: _phoneEditingController,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                decoration: appFieldDecoration(context, label: 'เบอร์โทร'),
+              ),
+              TextFormField(
+                controller: _taxIdEditingController,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                decoration: appFieldDecoration(context,
+                    label: 'เลขประจำตัวผู้เสียภาษี'),
+              ),
+            ],
+          ),
+        ],
       ),
-      body: _buildBody(context),
     );
   }
 
-  void _setupData(Supplier data) {
-    _nameEditingController.text = data.name;
-    _addressEditingController.text = data.address;
-    _phoneEditingController.text = data.phone;
-    _taxIdEditingController.text = data.taxId;
-  }
-
-  List<Widget> _buildAction(BuildContext context) {
-    return [
-      IconButton(
-        tooltip: Languages.of(context).deleteSupplier,
-        splashRadius: 20,
-        onPressed: () {
-          _showRemoveConfirm(context, widget.supplier);
-        },
-        icon: const Icon(Icons.delete),
+  Widget _buildDelete(BuildContext context) {
+    return TextButton(
+      onPressed: () => _showRemoveConfirm(context, widget.supplier),
+      style: TextButton.styleFrom(
+        foregroundColor: CustomColor.error,
+        minimumSize: const Size.fromHeight(48),
       ),
-    ];
-  }
-
-  Widget _buildBody(BuildContext context) {
-    return SingleChildScrollView(
-      child: PageContainer(
-        maxWidth: 640,
-        padding: const EdgeInsets.all(defaultPagePadding),
-        child: Column(
-          children: <Widget>[
-            _buildForm(context),
-            const Padding(
-              padding: EdgeInsets.only(top: defaultPagePadding),
-            ),
-            _buildUpdateButton(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Column _buildForm(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        buildTextFormField(
-          context,
-          _nameNode,
-          _nameEditingController,
-          "Name*",
-          TextInputType.text,
-          _addressNode,
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        buildAddressFormField(
-          context,
-          _addressNode,
-          _addressEditingController,
-          "Address*",
-          TextInputType.text,
-          _phoneNode,
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        buildTextFormField(
-          context,
-          _phoneNode,
-          _phoneEditingController,
-          "Phone",
-          TextInputType.phone,
-          _taxIdNode,
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
-        buildTextFormField(
-          context,
-          _taxIdNode,
-          _taxIdEditingController,
-          "Tax Id",
-          TextInputType.text,
-          _viewNode,
-        ),
-      ],
-    );
-  }
-
-  SizedBox _buildUpdateButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: ButtonWidget(
-        key: const Key("update"),
-        onClicked: () {
-          _viewModel.updateSupplierById(
-              widget.supplier.id, _getSupplierParam());
-        },
-        text: Languages.of(context).saveButton,
+      child: Text(
+        Languages.of(context).deleteSupplier,
+        style: const TextStyle(fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -232,10 +184,10 @@ class _SupplierEditPageState extends State<SupplierEditPage> {
 
   SupplierParam _getSupplierParam() {
     return SupplierParam(
-      name: _nameEditingController.text,
-      address: _addressEditingController.text,
-      phone: _phoneEditingController.text,
-      taxId: _taxIdEditingController.text,
+      name: _nameEditingController.text.trim(),
+      address: _addressEditingController.text.trim(),
+      phone: _phoneEditingController.text.trim(),
+      taxId: _taxIdEditingController.text.trim(),
     );
   }
 }

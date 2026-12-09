@@ -2,6 +2,8 @@
 import 'package:design_system/theme/color.dart';
 import 'package:flutter/material.dart';
 import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/theme/spacing.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:flutter/services.dart';
 
 // Package imports:
@@ -13,6 +15,12 @@ import 'package:pos/domain/model/order/order_item.dart';
 import 'package:pos/domain/model/product/product.dart';
 import 'package:design_system/widgets/dialogs.dart';
 import 'package:design_system/widgets/title_bar.dart';
+
+// Trailing controls of the line dialog's list tiles.
+const double _choiceWidth = 200;
+const double _numberFieldWidth = 140;
+const double _removeButtonWidth = 180;
+const double _removeButtonHeight = 40;
 
 class OrderItemWidget extends StatefulWidget {
   final OrderItem orderItem;
@@ -74,7 +82,7 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
   Widget build(BuildContext context) {
     getTextDisplay(String value) {
       return SizedBox(
-        width: 200,
+        width: _choiceWidth,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
@@ -93,7 +101,7 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
       String? suffixText,
     }) {
       return SizedBox(
-        width: 140,
+        width: _numberFieldWidth,
         child: TextField(
           controller: controller,
           textAlign: TextAlign.end,
@@ -101,13 +109,9 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))
           ],
-          decoration: InputDecoration(
-            isDense: true,
+          decoration: appFieldDecoration(context, dense: true).copyWith(
             prefixText: prefixText,
             suffixText: suffixText,
-            border: const OutlineInputBorder(),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           ),
           onChanged: onChanged,
         ),
@@ -169,7 +173,7 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
         ListTile(
           title: const Text('ราคาสินค้า'),
           trailing: SizedBox(
-            width: 200,
+            width: _choiceWidth,
             child: DropdownButtonFormField<ProductPrice>(
               isDense: true,
               isExpanded: true,
@@ -177,12 +181,7 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
                   .where((price) =>
                       price.customerType == _orderItem.priceType.type)
                   .firstOrNull,
-              decoration: const InputDecoration(
-                isDense: true,
-                border: OutlineInputBorder(),
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              ),
+              decoration: appFieldDecoration(context, dense: true),
               items: _orderItem.product.prices
                   .map((price) => DropdownMenuItem<ProductPrice>(
                         value: price,
@@ -236,10 +235,10 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
         const Divider(height: 1),
         const Spacer(),
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.md),
           child: SizedBox(
-            width: 180,
-            height: 40,
+            width: _removeButtonWidth,
+            height: _removeButtonHeight,
             child: TextButton(
               onPressed: () {
                 widget.onRemove();

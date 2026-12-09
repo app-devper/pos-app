@@ -1,3 +1,4 @@
+// Dart imports:
 import 'dart:async';
 
 // Flutter imports:
@@ -6,19 +7,23 @@ import 'package:flutter/services.dart';
 
 // Package imports:
 import 'package:common/core/ext/widget_ext.dart';
-import 'package:design_system/widgets/dropdown_input.dart';
-import 'package:design_system/widgets/title_bar.dart';
+import 'package:common/core/form/form_validators.dart';
+import 'package:design_system/design_system.dart';
 
 // Project imports:
 import 'package:pos/container.dart';
-import 'package:pos/domain/model/stock_adjustment/stock_adjustment.dart';
 import 'package:pos/domain/model/core/core.dart';
 import 'package:pos/domain/model/product/product.dart';
 import 'package:pos/domain/model/stock_adjustment/param.dart';
-import 'package:pos/presentation/core/core_widget.dart';
-import 'package:pos/presentation/product/stock/stock_direction_toggle.dart';
-import 'package:pos/presentation/product/core/catalogue_edit.dart';
+import 'package:pos/domain/model/stock_adjustment/stock_adjustment.dart';
 import 'package:pos/domain/repositories/stock_adjustment_repository.dart';
+import 'package:pos/presentation/product/core/catalogue_edit.dart';
+import 'package:pos/presentation/product/stock/stock_direction_toggle.dart';
+
+const _deltaMaxLength = 6;
+const _noteMaxLength = 100;
+const _dialogWidth = 360.0;
+const _dialogHeight = 560.0;
 
 class StockAdjustmentWidget extends StatefulWidget {
   final ProductStock stock;
@@ -30,6 +35,27 @@ class StockAdjustmentWidget extends StatefulWidget {
     required this.onComplete,
   });
 
+  /// Opens the form as a dialog. A tap on the barrier does not close it: the
+  /// text typed would be lost.
+  static void show(
+    BuildContext context, {
+    required ProductStock stock,
+    required Function() onComplete,
+  }) {
+    showCenterDialog(
+      context: context,
+      minWidth: _dialogWidth,
+      minHeight: _dialogHeight,
+      maxWidth: _dialogWidth,
+      maxHeight: _dialogHeight,
+      barrierDismissible: false,
+      builder: (_) => StockAdjustmentWidget(
+        stock: stock,
+        onComplete: onComplete,
+      ),
+    );
+  }
+
   @override
   State<StatefulWidget> createState() => _StockAdjustmentWidgetState();
 }
@@ -38,10 +64,9 @@ class _StockAdjustmentWidgetState extends State<StockAdjustmentWidget> {
   bool _loadingShown = false;
 
   final _formKey = GlobalKey<FormState>();
+  final _deltaKey = GlobalKey<FormFieldState<String>>();
   final _deltaController = TextEditingController();
-  final _deltaFocus = FocusNode();
   final _noteController = TextEditingController();
-  final _noteFocus = FocusNode();
 
   String? _reason;
   bool _isIncrease = true;
@@ -87,125 +112,93 @@ class _StockAdjustmentWidgetState extends State<StockAdjustmentWidget> {
     _errors.cancel();
     _created.cancel();
     _deltaController.dispose();
-    _deltaFocus.dispose();
     _noteController.dispose();
-    _noteFocus.dispose();
     _viewModel.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return AppFormDialogBody(
+      title: 'ปรับสต็อกสินค้า',
+      actionLabel: 'ยืนยัน',
+      onAction: _save,
+      onBack: () => Navigator.of(context).pop(),
+      formKey: _formKey,
       children: [
-        TitleBar(
-          title: "ปรับสต็อกสินค้า",
-          onBack: () {
-            Navigator.of(context).pop();
-          },
-          action: 'ยืนยัน',
-          onAction: _submit,
+        Text(
+          'ล็อต ${widget.stock.lotNumber} คงเหลือ ${widget.stock.quantity}',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
-        const Divider(height: 1),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(16.0),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'ล็อต ${widget.stock.lotNumber} คงเหลือ ${widget.stock.quantity}',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  DropdownInput<String>(
-                    hintText: 'เหตุผลการปรับสต็อก',
-                    options: stockAdjustmentReasons,
-                    value: _reason,
-                    getLabel: (value) => value,
-                    onChanged: (value) {
-                      setState(() {
-                        _reason = value;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  StockDirectionToggle(
-                    isIncrease: _isIncrease,
-                    onChanged: (increase) {
-                      setState(() {
-                        _isIncrease = increase;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    inputFormatters: [
-                      LengthLimitingTextInputFormatter(6),
-                      FilteringTextInputFormatter.digitsOnly,
-                    ],
-                    focusNode: _deltaFocus,
-                    controller: _deltaController,
-                    keyboardType: TextInputType.number,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    decoration: buildInputDecoration(
-                      context: context,
-                      labelText: 'จำนวน',
-                      hintText: 'โปรดระบุจำนวนที่ต้องการปรับ',
-                    ),
-                    validator: (value) {
-                      if (value == null ||
-                          value.isEmpty ||
-                          int.tryParse(value) == 0) {
-                        return 'โปรดระบุจำนวนที่ต้องการปรับ';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    inputFormatters: [
-                      LengthLimitingTextInputFormatter(100),
-                    ],
-                    focusNode: _noteFocus,
-                    controller: _noteController,
-                    decoration: buildInputDecoration(
-                      context: context,
-                      labelText: 'หมายเหตุ',
-                      hintText: 'โปรดระบุหมายเหตุ (ถ้ามี)',
-                    ),
-                  ),
-                ],
-              ),
-            ),
+        DropdownInput<String>(
+          hintText: 'เหตุผลการปรับสต็อก',
+          options: stockAdjustmentReasons,
+          value: _reason,
+          getLabel: (value) => value,
+          validator: (value) =>
+              value == null ? 'โปรดระบุเหตุผลการปรับสต็อก' : null,
+          onChanged: (value) => setState(() => _reason = value),
+        ),
+        StockDirectionToggle(
+          isIncrease: _isIncrease,
+          onChanged: _onDirectionChanged,
+        ),
+        TextFormField(
+          key: _deltaKey,
+          inputFormatters: [
+            LengthLimitingTextInputFormatter(_deltaMaxLength),
+            ...wholeNumberFormatters,
+          ],
+          controller: _deltaController,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.next,
+          decoration: appFieldDecoration(
+            context,
+            label: 'จำนวน',
+            hint: 'โปรดระบุจำนวนที่ต้องการปรับ',
+          ),
+          validator: _validateDelta,
+        ),
+        TextFormField(
+          inputFormatters: [LengthLimitingTextInputFormatter(_noteMaxLength)],
+          controller: _noteController,
+          textInputAction: TextInputAction.done,
+          decoration: appFieldDecoration(
+            context,
+            label: 'หมายเหตุ',
+            hint: 'โปรดระบุหมายเหตุ (ถ้ามี)',
           ),
         ),
       ],
     );
   }
 
-  void _submit() {
-    if (_reason == null) {
-      showAlertDialog(context, 'โปรดระบุเหตุผลการปรับสต็อก', () {});
-      return;
+  void _onDirectionChanged(bool increase) {
+    setState(() => _isIncrease = increase);
+    // The limit only applies to a decrease: re-check a quantity already typed.
+    if (_deltaController.text.isNotEmpty) _deltaKey.currentState?.validate();
+  }
+
+  String? _validateDelta(String? value) {
+    final invalid = FormValidators.wholeNumber(value, label: 'จำนวน', min: 1);
+    if (invalid != null) return invalid;
+    final onHand = widget.stock.quantity;
+    if (!_isIncrease && int.parse(value!.trim()) > onHand) {
+      return 'ลดได้ไม่เกิน $onHand';
     }
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
-    final magnitude = int.tryParse(_deltaController.text) ?? 0;
+    return null;
+  }
+
+  void _save() {
+    final magnitude = int.parse(_deltaController.text.trim());
     final delta = _isIncrease ? magnitude : -magnitude;
+    final reason = _reason!;
     _viewModel.run(() => _adjustments.createStockAdjustment(
           CreateStockAdjustmentParam(
             productId: widget.stock.productId,
             stockId: widget.stock.id,
-            reason: _reason!,
-            note: _noteController.text,
+            reason: reason,
+            note: _noteController.text.trim(),
             delta: delta,
           ),
         ));

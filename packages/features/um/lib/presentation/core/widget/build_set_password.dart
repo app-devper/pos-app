@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 
 // Project imports:
+import 'package:common/core/form/form_validators.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:um/domain/entities/user/user.dart';
 
 /// Admin reset of another user's password. Unlike change-password this does
@@ -18,21 +20,20 @@ void showSetPasswordDialog(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text("ตั้งรหัสผ่านให้ ${user.username}"),
-      content: Form(
-        key: formKey,
-        child: TextFormField(
-          controller: controller,
-          obscureText: true,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: "รหัสผ่านใหม่",
-            border: OutlineInputBorder(),
+      // Scrolls, so the keyboard never overflows the dialog.
+      content: SingleChildScrollView(
+        child: AppForm(
+          formKey: formKey,
+          child: TextFormField(
+            controller: controller,
+            obscureText: true,
+            autofocus: true,
+            decoration: appFieldDecoration(dialogContext, label: "รหัสผ่านใหม่"),
+            validator: (value) {
+              if (value == null || value.isEmpty) return "กรุณากรอกรหัสผ่าน";
+              return FormValidators.password(value);
+            },
           ),
-          validator: (value) {
-            if (value == null || value.isEmpty) return "กรุณากรอกรหัสผ่าน";
-            if (value.length < 6) return "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร";
-            return null;
-          },
         ),
       ),
       actions: [
@@ -42,6 +43,7 @@ void showSetPasswordDialog(
         ),
         TextButton(
           onPressed: () {
+            markFormAttempted(formKey);
             if (!(formKey.currentState?.validate() ?? false)) return;
             final password = controller.text;
             Navigator.of(dialogContext).pop();

@@ -2,8 +2,10 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:common/core/form/form_validators.dart';
+import 'package:design_system/theme/spacing.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:design_system/widgets/buttons.dart';
-import 'package:design_system/widgets/snack_bar.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 
 // Project imports:
@@ -11,108 +13,137 @@ import 'package:um/domain/entities/user/param.dart';
 import 'package:um/hooks/use_change_password.dart';
 import 'package:um/presentation/core/widget/build_widget.dart';
 
-/// [onSuccess] decides what happens after the password changes. On its own
-/// page that means popping; embedded in the profile it means clearing the
-/// fields and saying so, since there is nothing to pop.
-HookBuilder buildChangePassword({VoidCallback? onSuccess}) {
-  return HookBuilder(builder: (context) {
-    final snackBar = CustomSnackBar(key: const Key("snackbar"), context: context);
-    final oldPasswordController = useTextEditingController();
-    final newPasswordController = useTextEditingController();
-    final confirmPasswordController = useTextEditingController();
+/// The change-password form's state: its fields, their order and the save.
+class ChangePasswordForm {
+  final GlobalKey<FormState> formKey;
+  final TextEditingController oldPassword;
+  final TextEditingController newPassword;
+  final TextEditingController confirmPassword;
+  final FocusNode oldNode;
+  final FocusNode newNode;
+  final FocusNode confirmNode;
+  final FocusNode viewNode;
+  final Function(ChangePasswordParam) _change;
 
-    final oldPasswordNode = useFocusNode();
-    final newPasswordNode = useFocusNode();
-    final confirmPasswordNode = useFocusNode();
-    final viewNode = useFocusNode();
+  const ChangePasswordForm({
+    required this.formKey,
+    required this.oldPassword,
+    required this.newPassword,
+    required this.confirmPassword,
+    required this.oldNode,
+    required this.newNode,
+    required this.confirmNode,
+    required this.viewNode,
+    required Function(ChangePasswordParam) change,
+  }) : _change = change;
 
-    void success(bool changed) {
-      oldPasswordController.clear();
-      newPasswordController.clear();
-      confirmPasswordController.clear();
-      if (onSuccess != null) {
-        onSuccess();
-      } else {
-        Navigator.pop(context);
-      }
-    }
+  bool get isDirty =>
+      oldPassword.text.isNotEmpty ||
+      newPassword.text.isNotEmpty ||
+      confirmPassword.text.isNotEmpty;
 
-    getChangePasswordParam() {
-      return ChangePasswordParam(
-        oldPassword: oldPasswordController.text,
-        newPassword: newPasswordController.text,
-      );
-    }
+  /// Sends the change once every field is valid.
+  void submit() {
+    markFormAttempted(formKey);
+    if (!(formKey.currentState?.validate() ?? false)) return;
+    _change(ChangePasswordParam(
+      oldPassword: oldPassword.text,
+      newPassword: newPassword.text,
+    ));
+  }
 
-    final changePassword = useChangePassword(context, onSuccess: success);
-
-    validate() {
-      if (oldPasswordController.text.isNotEmpty && newPasswordController.text.isNotEmpty && confirmPasswordController.text.isNotEmpty) {
-        if (newPasswordController.text == confirmPasswordController.text) {
-          changePassword(getChangePasswordParam());
-        } else {
-          snackBar.hideAll();
-          snackBar.showErrorSnackBar("รหัสผ่านใหม่ไม่ตรงกัน");
-        }
-      } else {
-        snackBar.hideAll();
-        snackBar.showErrorSnackBar("กรุณากรอกข้อมูลให้ครบ");
-      }
-    }
-
-    buildChangePasswordButton() {
-      return ButtonWidget(
-        key: const Key("changePassword"),
-        onClicked: () {
-          validate();
-        },
-        text: "เปลี่ยนรหัสผ่าน",
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      mainAxisAlignment: MainAxisAlignment.start,
-      children: <Widget>[
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-        ),
+  /// The three fields, errors at each one.
+  List<Widget> buildFields(BuildContext context) => [
         buildPasswordField(
           context,
-          oldPasswordNode,
-          oldPasswordController,
+          oldNode,
+          oldPassword,
           "รหัสผ่านเดิม*",
-          newPasswordNode,
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
+          newNode,
+          validator: (v) => FormValidators.required(v, 'รหัสผ่านเดิม'),
         ),
         buildPasswordField(
           context,
-          newPasswordNode,
-          newPasswordController,
+          newNode,
+          newPassword,
           "รหัสผ่านใหม่*",
-          confirmPasswordNode,
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
+          confirmNode,
+          validator: (v) =>
+              FormValidators.required(v, 'รหัสผ่านใหม่') ??
+              FormValidators.password(v),
         ),
         buildPasswordField(
           context,
-          confirmPasswordNode,
-          confirmPasswordController,
+          confirmNode,
+          confirmPassword,
           "ยืนยันรหัสผ่านใหม่*",
           viewNode,
+          textInputAction: TextInputAction.done,
+          validator: (v) =>
+              FormValidators.required(v, 'ยืนยันรหัสผ่านใหม่') ??
+              FormValidators.matches(
+                  v, newPassword.text, 'รหัสผ่านใหม่ไม่ตรงกัน'),
         ),
-        const Padding(
-          padding: EdgeInsets.only(top: 14),
-        ),
-        SizedBox(
-          width: double.infinity,
-          height: 50,
-          child: buildChangePasswordButton(),
-        ),
-      ],
+      ];
+}
+
+/// [onSuccess] runs after the password changed and the fields were emptied.
+ChangePasswordForm useChangePasswordForm(
+  BuildContext context, {
+  required VoidCallback onSuccess,
+}) {
+  final formKey = useMemoized(() => GlobalKey<FormState>());
+  final oldPassword = useTextEditingController();
+  final newPassword = useTextEditingController();
+  final confirmPassword = useTextEditingController();
+
+  final change = useChangePassword(context, onSuccess: (bool changed) {
+    oldPassword.clear();
+    newPassword.clear();
+    confirmPassword.clear();
+    formKey.currentState?.reset();
+    onSuccess();
+  });
+
+  return ChangePasswordForm(
+    formKey: formKey,
+    oldPassword: oldPassword,
+    newPassword: newPassword,
+    confirmPassword: confirmPassword,
+    oldNode: useFocusNode(),
+    newNode: useFocusNode(),
+    confirmNode: useFocusNode(),
+    viewNode: useFocusNode(),
+    change: change,
+  );
+}
+
+/// The form with its own button, for the profile panel, where there is no
+/// title bar to hold the action. [onSuccess] says what follows a change.
+HookBuilder buildChangePassword({required VoidCallback onSuccess}) {
+  return HookBuilder(builder: (context) {
+    final form = useChangePasswordForm(context, onSuccess: onSuccess);
+    return AppForm(
+      formKey: form.formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: AppSpacing.md),
+          for (final field in form.buildFields(context)) ...[
+            field,
+            const SizedBox(height: AppSpacing.md),
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          ButtonWidget(
+            key: const Key("changePassword"),
+            onClicked: () {
+              FocusScope.of(context).unfocus();
+              form.submit();
+            },
+            text: "เปลี่ยนรหัสผ่าน",
+          ),
+        ],
+      ),
     );
   });
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 // Flutter imports:
 import 'package:flutter/material.dart';
 import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:flutter/services.dart';
 
 // Package imports:
@@ -16,6 +17,7 @@ import 'package:pos/domain/model/product_return/param.dart';
 import 'package:pos/domain/model/sale/money.dart';
 import 'package:pos/presentation/core/core_widget.dart';
 import 'package:pos/presentation/order/return/product_return_view_model.dart';
+import 'package:design_system/theme/spacing.dart';
 
 class ProductReturnWidget extends StatefulWidget {
   final String orderId;
@@ -120,9 +122,9 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
         // Scrolls on a screen too short for the form (a phone held sideways).
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
-            child: Form(
-              key: _formKey,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: AppForm(
+              formKey: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -131,13 +133,13 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     'คืนได้สูงสุด ${widget.maxReturnable}',
                     style:
                         TextStyle(color: AppColors.of(context).textSecondary),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.md),
                   TextFormField(
                     inputFormatters: [
                       LengthLimitingTextInputFormatter(6),
@@ -145,7 +147,6 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
                     ],
                     controller: _quantityController,
                     keyboardType: TextInputType.number,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
                     decoration: buildInputDecoration(
                       context: context,
                       labelText: 'จำนวนที่คืน',
@@ -162,15 +163,15 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.md),
                   TextFormField(
                     inputFormatters: [
                       LengthLimitingTextInputFormatter(10),
+                      ...moneyInputFormatters,
                     ],
                     controller: _refundController,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
                     decoration: buildInputDecoration(
                       context: context,
                       labelText: 'จำนวนเงินคืน',
@@ -189,7 +190,7 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.md),
                   TextFormField(
                     inputFormatters: [
                       LengthLimitingTextInputFormatter(100),
@@ -211,13 +212,14 @@ class _ProductReturnWidgetState extends State<ProductReturnWidget> {
   }
 
   void _submit() {
+    markFormAttempted(_formKey);
     if (!_formKey.currentState!.validate()) {
       return;
     }
     _viewModel.createProductReturn(
       CreateProductReturnParam(
         orderId: widget.orderId,
-        reason: _reasonController.text,
+        reason: _reasonController.text.trim(),
         items: [
           ProductReturnItemParam(
             orderItemId: widget.orderItemId,

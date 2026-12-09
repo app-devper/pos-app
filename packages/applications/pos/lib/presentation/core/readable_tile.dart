@@ -24,6 +24,7 @@ class ReadableTile extends StatelessWidget {
   final Widget? trailing;
   final bool? dense;
   final VisualDensity? visualDensity;
+  final EdgeInsetsGeometry? contentPadding;
 
   const ReadableTile({
     super.key,
@@ -35,6 +36,7 @@ class ReadableTile extends StatelessWidget {
     this.trailing,
     this.dense,
     this.visualDensity,
+    this.contentPadding,
   });
 
   @override
@@ -42,6 +44,7 @@ class ReadableTile extends StatelessWidget {
     final tile = ListTile(
       dense: dense,
       visualDensity: visualDensity,
+      contentPadding: contentPadding,
       leading: leading,
       title: Semantics(
         container: true,

@@ -30,11 +30,9 @@ env:
 - tapOn: "ชื่อสินค้า.*"
 - inputText: ${ADDED}
 - runFlow: steps/hide_keyboard.yaml
-- tapOn: "การแสดงข้อมูลสินค้า.*"
-- runFlow:
-    file: steps/choose_dropdown_option.yaml
-    env:
-      OPTION: "แสดงหน้าร้าน"
+# The status defaults to แสดงหน้าร้าน, and on the web the filled dropdown's
+# semantics read only the value (no label), so there is nothing to choose.
+- assertVisible: "(การแสดงข้อมูลสินค้า\n?)?แสดงหน้าร้าน"
 - scrollUntilVisible:
     element: "ชื่อหน่วยนับ.*"
     direction: DOWN

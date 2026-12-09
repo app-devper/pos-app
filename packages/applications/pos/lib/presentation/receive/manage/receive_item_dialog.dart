@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:common/core/ext/date_ext.dart';
+import 'package:common/core/form/form_validators.dart';
+import 'package:design_system/widgets/app_form.dart';
 import 'package:design_system/widgets/dialogs.dart';
 import 'package:pos/domain/model/product/product.dart';
 import 'package:pos/domain/model/receive/receive_item.dart';
+import 'package:pos/localizations/language/languages.dart';
+import 'package:pos/presentation/core/date_form_field.dart';
 import 'package:pos/presentation/stock_count/manage/stock_count_item_picker_widget.dart';
 
 class ReceiveItemDialog extends StatefulWidget {
@@ -10,12 +15,26 @@ class ReceiveItemDialog extends StatefulWidget {
   const ReceiveItemDialog(
       {super.key, required this.receiveId, required this.products});
 
+  /// Opens the dialog and returns the line it was given, or null. A tap on
+  /// the barrier does not close it: what was typed would be lost.
+  static Future<ReceiveItem?> show(
+    BuildContext context, {
+    required String receiveId,
+    required List<Product> products,
+  }) =>
+      showDialog<ReceiveItem>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) =>
+            ReceiveItemDialog(receiveId: receiveId, products: products),
+      );
+
   @override
   State<ReceiveItemDialog> createState() => _ReceiveItemDialogState();
 }
 
 class _ReceiveItemDialogState extends State<ReceiveItemDialog> {
-  final _form = GlobalKey<FormState>();
+  final _formKey = GlobalKey<FormState>();
   final _quantity = TextEditingController();
   final _cost = TextEditingController();
   final _lot = TextEditingController();
@@ -69,86 +88,73 @@ class _ReceiveItemDialogState extends State<ReceiveItemDialog> {
         stocks: item.stocks,
       );
 
-  DateTime? _expiryDate(String value) {
-    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return null;
-    final date = DateTime.tryParse(value);
-    return date != null && date.toIso8601String().startsWith(value)
-        ? date
-        : null;
+  void _add() {
+    Navigator.pop(
+        context,
+        ReceiveItem(
+          receiveId: widget.receiveId,
+          productId: _product!.id,
+          product: _product,
+          quantity: int.parse(_quantity.text.trim()),
+          costPrice: double.parse(_cost.text.trim()),
+          lotNumber: _lot.text.trim(),
+          expireDate: _expiry.text.trim().toServerDate(),
+        ));
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('เพิ่มรายการรับสินค้า'),
-        content: SizedBox(
-            width: 460,
-            child: SingleChildScrollView(
-                child: Form(
-              key: _form,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                TextFormField(
-                  controller: _productName,
-                  readOnly: true,
-                  decoration: const InputDecoration(
-                      labelText: 'สินค้า', suffixIcon: Icon(Icons.search)),
-                  onTap: _pickProduct,
-                  validator: (_) => _product == null ? 'เลือกสินค้า' : null,
-                ),
-                TextFormField(
-                    controller: _quantity,
-                    decoration: InputDecoration(
-                        labelText: 'จำนวน (${_product?.unit ?? "หน่วยหลัก"})'),
-                    keyboardType: TextInputType.number,
-                    validator: (v) => (int.tryParse(v ?? '') ?? 0) > 0
-                        ? null
-                        : 'ระบุจำนวนเต็มมากกว่า 0'),
-                TextFormField(
-                    controller: _cost,
-                    decoration:
-                        const InputDecoration(labelText: 'ต้นทุนต่อหน่วย'),
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    validator: (v) {
-                      final n = double.tryParse(v ?? '');
-                      return n != null && n.isFinite && n > 0
-                          ? null
-                          : 'ระบุต้นทุนมากกว่า 0';
-                    }),
-                TextFormField(
-                    controller: _lot,
-                    decoration: const InputDecoration(labelText: 'เลขล็อต'),
-                    validator: (v) =>
-                        v == null || v.trim().isEmpty ? 'ระบุเลขล็อต' : null),
-                TextFormField(
-                    controller: _expiry,
-                    decoration: const InputDecoration(
-                        labelText: 'วันหมดอายุ (YYYY-MM-DD)'),
-                    validator: (v) => _expiryDate(v ?? '') == null
-                        ? 'ระบุวันที่ให้ถูกต้อง'
-                        : null),
-              ]),
-            ))),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('ยกเลิก')),
-          FilledButton(
-              onPressed: () {
-                if (!_form.currentState!.validate()) return;
-                Navigator.pop(
-                    context,
-                    ReceiveItem(
-                      receiveId: widget.receiveId,
-                      productId: _product!.id,
-                      product: _product,
-                      quantity: int.parse(_quantity.text),
-                      costPrice: double.parse(_cost.text),
-                      lotNumber: _lot.text.trim(),
-                      expireDate:
-                          _expiryDate(_expiry.text)!.toUtc().toIso8601String(),
-                    ));
-              },
-              child: const Text('เพิ่มรายการ')),
-        ],
+  Widget build(BuildContext context) => Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: appFormMaxWidth),
+          child: AppFormDialogBody(
+            title: 'เพิ่มรายการรับสินค้า',
+            actionLabel: 'ยืนยัน',
+            onAction: _add,
+            onBack: () => Navigator.pop(context),
+            formKey: _formKey,
+            children: _fields(),
+          ),
+        ),
       );
+
+  List<Widget> _fields() => [
+        TextFormField(
+          controller: _productName,
+          readOnly: true,
+          decoration: appFieldDecoration(context,
+              label: 'สินค้า', suffix: const Icon(Icons.search)),
+          onTap: _pickProduct,
+          validator: (_) => _product == null ? 'กรุณาเลือกสินค้า' : null,
+        ),
+        TextFormField(
+          controller: _quantity,
+          inputFormatters: wholeNumberFormatters,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.next,
+          decoration: appFieldDecoration(context,
+              label: 'จำนวน (${_product?.unit ?? "หน่วยหลัก"})'),
+          validator: (v) =>
+              FormValidators.wholeNumber(v, label: 'จำนวน', min: 1),
+        ),
+        TextFormField(
+          controller: _cost,
+          inputFormatters: moneyInputFormatters,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          textInputAction: TextInputAction.next,
+          decoration: appFieldDecoration(context, label: 'ต้นทุนต่อหน่วย'),
+          validator: (v) => FormValidators.money(v, label: 'ต้นทุนต่อหน่วย'),
+        ),
+        TextFormField(
+          controller: _lot,
+          textInputAction: TextInputAction.next,
+          decoration: appFieldDecoration(context, label: 'เลขล็อต'),
+          validator: (v) => FormValidators.required(v, 'เลขล็อต'),
+        ),
+        DateFormField(
+          controller: _expiry,
+          label: 'วันหมดอายุ',
+          pickerTooltip: Languages.of(context).pickExpiryDate,
+          textInputAction: TextInputAction.done,
+        ),
+      ];
 }

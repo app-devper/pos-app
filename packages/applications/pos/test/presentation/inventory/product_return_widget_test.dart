@@ -18,9 +18,11 @@ class Products implements ProductRepository {
 class ReturnRepo implements ProductReturnRepository {
   late Completer<ProductReturn> pending;
   int calls = 0;
+  CreateProductReturnParam? lastParam;
   @override
   Future<ProductReturn> createProductReturn(CreateProductReturnParam param) {
     calls++;
+    lastParam = param;
     pending = Completer<ProductReturn>();
     return pending.future;
   }
@@ -111,10 +113,39 @@ void main() {
   for (final invalid in ['NaN', 'Infinity', '-1']) {
     testWidgets('rejects invalid refund $invalid', (tester) async {
       await openForm(tester, () {});
-      await tester.enterText(find.byType(TextFormField).at(1), invalid);
+      // Past the input formatter, as a paste would arrive.
+      tester
+          .widget<TextField>(find.byType(TextField).at(1))
+          .controller!
+          .text = invalid;
       await tester.tap(find.text('ยืนยัน'));
       await tester.pump();
       expect(repo.calls, 0);
     });
   }
+
+  testWidgets('the refund field takes digits and one dot only', (tester) async {
+    await openForm(tester, () {});
+    final refund = find.byType(TextFormField).at(1);
+
+    await tester.enterText(refund, 'a1.5');
+    expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text,
+        '1.5');
+
+    await tester.enterText(refund, '-5');
+    expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text,
+        '5');
+  });
+
+  testWidgets('the reason is trimmed before it is sent', (tester) async {
+    await openForm(tester, () {});
+    await tester.enterText(find.byType(TextFormField).at(0), '1');
+    await tester.enterText(find.byType(TextFormField).at(1), '30');
+    await tester.enterText(find.byType(TextFormField).at(2), '  ของเสีย  ');
+
+    await tester.tap(find.text('ยืนยัน'));
+    await tester.pump();
+
+    expect(repo.lastParam?.reason, 'ของเสีย');
+  });
 }

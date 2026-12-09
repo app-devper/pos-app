@@ -120,7 +120,7 @@ Future<void> _shopProfileOpensUntouched(ShellRobot shell) async {
   String name() => shell.tester
       .widget<TextField>(find
           .byWidgetPredicate(
-              (w) => w is TextField && w.decoration?.labelText == 'Name*')
+              (w) => w is TextField && w.decoration?.labelText == 'ชื่อร้าน*')
           .first)
       .controller!
       .text;

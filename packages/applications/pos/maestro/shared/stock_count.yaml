@@ -62,7 +62,7 @@ env:
 - inputText: "0"
 - runFlow: steps/hide_keyboard.yaml
 - assertVisible: "(นับได้\n?)?0+"
-- tapOn: "บันทึกการนับสต็อก"
+- tapOn: "บันทึก"
 # Saved: the form closes back to the list.
 - extendedWaitUntil:
     visible: "เพิ่มการนับสต็อก"
