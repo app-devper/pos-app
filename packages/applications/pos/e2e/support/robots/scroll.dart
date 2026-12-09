@@ -16,7 +16,8 @@ const _scrollStep = Offset(0, -300);
 const _scrollTimeout = Duration(seconds: 90);
 
 /// Scrolls [scrollable] to its top, then down until [target] is
-/// hit-testable; returns false once the list has ended without it. Fails
+/// hit-testable; returns false once the list has ended without it, or when
+/// there is no list at all (an empty one shows an empty state). Fails
 /// naming [what] if the scrolling takes longer than [timeout].
 Future<bool> scrollUntilShown(
   WidgetTester tester,
@@ -32,6 +33,11 @@ Future<bool> scrollUntilShown(
     }
   }
 
+  // An empty list shows an empty state, with nothing to scroll: the row is
+  // not there.
+  if (scrollable.evaluate().isEmpty) {
+    return target.hitTestable().evaluate().isNotEmpty;
+  }
   ScrollPosition position() =>
       tester.state<ScrollableState>(scrollable.first).position;
   while (position().pixels > position().minScrollExtent) {
