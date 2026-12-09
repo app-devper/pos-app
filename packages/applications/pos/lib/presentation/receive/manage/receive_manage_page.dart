@@ -278,7 +278,7 @@ class _ReceiveManagePageState extends State<ReceiveManagePage> {
         Text(Languages.of(context).totalCost),
         Expanded(
           child: Text(
-            '฿ ${_format.format(_totalCost)}',
+            '฿${_format.format(_totalCost)}',
             textAlign: TextAlign.end,
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),

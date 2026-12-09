@@ -85,7 +85,7 @@ Future<Set<String>> fileOrderIds() async =>
 Future<Bill> billNow(String id) async =>
     Bill.of(await getIt()<OrderRepository>().getOrderById(id));
 
-/// What the bills list's ยอดรวม must read for today's bills, `฿ #,##0.00`:
+/// What the bills list's ยอดรวม must read for today's bills, `฿#,##0.00`:
 /// the sum of those pos-api has not cancelled, computed from what it sends.
 Future<String> todaysCountedTotalText() async {
   final now = DateTime.now();
@@ -98,7 +98,7 @@ Future<String> todaysCountedTotalText() async {
   final counted = orders
       .where((order) => order.status != 'CANCELLED')
       .fold(0.0, (sum, order) => sum + order.total);
-  return '฿ ${_money.format(counted)}';
+  return '฿${_money.format(counted)}';
 }
 
 /// The bills recorded since [before] was taken that hold [productName].

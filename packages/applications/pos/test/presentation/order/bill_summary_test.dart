@@ -23,11 +23,11 @@ void main() {
 
     // Assert
     expect(find.text('ยอดรวม'), findsOneWidget);
-    expect(find.text('฿ 75.00'), findsOneWidget);
+    expect(find.text('฿75.00'), findsOneWidget);
     expect(find.text('ต้นทุน'), findsOneWidget);
-    expect(find.text('฿ 30.00'), findsOneWidget);
+    expect(find.text('฿30.00'), findsOneWidget);
     expect(find.text('กำไร'), findsOneWidget);
-    expect(find.text('฿ 45.00'), findsOneWidget);
+    expect(find.text('฿45.00'), findsOneWidget);
     expect(find.textContaining('Total'), findsNothing);
   });
 
@@ -39,7 +39,7 @@ void main() {
         _host(const BillSummary(total: 75, totalCost: 30, showCost: true)));
 
     // Assert
-    for (final figure in ['฿ 75.00', '฿ 30.00', '฿ 45.00']) {
+    for (final figure in ['฿75.00', '฿30.00', '฿45.00']) {
       final style = tester.widget<Text>(find.text(figure)).style!;
       expect(style.fontFeatures, AppText.money(null).fontFeatures,
           reason: figure);
@@ -78,7 +78,7 @@ void main() {
         child: const BillSummary(total: 950, totalCost: 380, showCost: true))));
 
     // Assert
-    for (final row in ['ยอดรวม ฿ 950.00', 'ต้นทุน ฿ 380.00', 'กำไร ฿ 570.00']) {
+    for (final row in ['ยอดรวม ฿950.00', 'ต้นทุน ฿380.00', 'กำไร ฿570.00']) {
       final node = tester.getSemantics(find.bySemanticsLabel(row));
       expect(node.childrenCount, 0, reason: row);
     }
@@ -124,7 +124,7 @@ void main() {
           .text
           .style!
           .fontSize!;
-      expect(sizeOf('฿ 75.00'), greaterThan(sizeOf('฿ 30.00')));
+      expect(sizeOf('฿75.00'), greaterThan(sizeOf('฿30.00')));
       expect(sizeOf('ยอดรวม'), greaterThan(sizeOf('ต้นทุน')));
     });
 
@@ -143,7 +143,7 @@ void main() {
 
       // Assert
       final bar = tester.getRect(find.byType(SnackBar));
-      for (final text in ['ยอดรวม', '฿ 75.00', 'ต้นทุน', 'กำไร']) {
+      for (final text in ['ยอดรวม', '฿75.00', 'ต้นทุน', 'กำไร']) {
         expect(bar.overlaps(tester.getRect(find.text(text))), isFalse,
             reason: '$text under the bar $bar');
         expect(find.text(text).hitTestable(), findsOneWidget, reason: text);

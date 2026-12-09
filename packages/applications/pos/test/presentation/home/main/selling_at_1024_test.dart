@@ -44,6 +44,22 @@ void main() {
     });
   }
 
+  testWidgets('a typed search has a clear button that empties it',
+      (tester) async {
+    await _open(tester, const Size(1024, 768));
+    expect(find.byTooltip('ล้างคำค้น'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'xyz');
+    await tester.pump();
+    await tester.tap(find.byTooltip('ล้างคำค้น'));
+    await tester.pump();
+
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty);
+    expect(_searchHasFocus(tester), isTrue,
+        reason: 'the next scan still lands in the field');
+  });
+
   testWidgets('at 1024 px the grid shows full cards and the figures',
       (tester) async {
     await _open(tester, const Size(1024, 768));

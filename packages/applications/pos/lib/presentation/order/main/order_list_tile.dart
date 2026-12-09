@@ -41,6 +41,10 @@ class OrderListTile extends StatelessWidget {
   static const double _wideFrom = 720;
   static const double _indexWidth = 40;
 
+  /// The wide row's amount column: fixed, so the columns before it (and
+  /// their headings) line up whatever each bill's total.
+  static const double _amountWidth = 140;
+
   /// A bill number is short; time and customer, cost and profit get more.
   static const int _codeFlex = 2;
   static const int _detailFlex = 3;
@@ -79,8 +83,10 @@ class OrderListTile extends StatelessWidget {
       style: _secondary(context)?.copyWith(fontSize: _minLabelSize));
 
   Text _code(BuildContext context) => Text(order.code,
-      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.bold, color: _textColor(context)));
+      style: Theme.of(context)
+          .textTheme
+          .titleSmall
+          ?.copyWith(fontWeight: FontWeight.bold, color: _textColor(context)));
 
   Text _amount(BuildContext context) =>
       Text('฿${_format.format(order.total)}', style: _amountStyle(context));
@@ -150,7 +156,14 @@ class OrderListTile extends StatelessWidget {
                         style: secondary),
                   ),
                 const SizedBox(width: 16),
-                _amount(context),
+                SizedBox(
+                  width: _amountWidth,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown, child: _amount(context)),
+                  ),
+                ),
               ],
             ),
           ),
@@ -166,4 +179,55 @@ class OrderListTile extends StatelessWidget {
           .titleMedium
           ?.copyWith(fontWeight: FontWeight.bold, color: _textColor(context))
           .merge(amountStyle(cancelled: order.isCancelled)));
+}
+
+/// A wide bills list's column headings, laid out as [OrderListTile]'s wide
+/// row is; nothing on a list narrower than that.
+class OrderListHeading extends StatelessWidget {
+  final bool showCost;
+
+  const OrderListHeading({super.key, required this.showCost});
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = Languages.of(context);
+    final style = Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: AppColors.of(context).textSecondary,
+        fontWeight: FontWeight.w600);
+    Text heading(String text, {TextAlign? align}) => Text(text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+        textAlign: align);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < OrderListTile._wideFrom) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Row(
+            children: [
+              SizedBox(width: OrderListTile._indexWidth, child: heading('#')),
+              Expanded(
+                  flex: OrderListTile._codeFlex,
+                  child: heading(strings.billColumnNumber)),
+              Expanded(
+                  flex: OrderListTile._detailFlex,
+                  child: heading(strings.billColumnTime)),
+              if (showCost)
+                Expanded(
+                    flex: OrderListTile._detailFlex,
+                    child: heading(strings.billColumnCost)),
+              const SizedBox(width: 16),
+              SizedBox(
+                width: OrderListTile._amountWidth,
+                child: heading(strings.billColumnAmount, align: TextAlign.end),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }

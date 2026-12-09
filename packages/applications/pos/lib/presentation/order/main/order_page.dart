@@ -18,6 +18,7 @@ import 'package:pos/presentation/order/bill_summary.dart';
 import 'package:pos/presentation/order/argument.dart';
 import 'package:design_system/theme/app_colors.dart';
 import 'package:design_system/widgets/filter_pills.dart';
+import 'package:design_system/widgets/responsive.dart';
 import 'package:design_system/theme/color.dart';
 import 'order_list_tile.dart';
 import 'order_state.dart';
@@ -198,7 +199,25 @@ class _OrderPageState extends State<OrderPage> {
     );
   }
 
-  Container _buildMenu(BuildContext context) {
+  Widget _buildMenu(BuildContext context) {
+    if (_isAdmin && Responsive.isMobile(context)) {
+      // A phone: the pills on a row of their own, the range under them at
+      // the end, so the two never crowd each other.
+      return Container(
+        padding: const EdgeInsets.only(
+            right: defaultPagePadding, left: defaultPagePadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _buildFilter(),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: _buildDropdown(context),
+            ),
+          ],
+        ),
+      );
+    }
     if (_isAdmin) {
       return Container(
         padding: const EdgeInsets.only(
@@ -310,20 +329,27 @@ class _OrderPageState extends State<OrderPage> {
         final orders = state.orders;
         if (orders != null) {
           return Expanded(
-            child: ListView.separated(
-              itemCount: orders.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final item = orders[index];
-                return OrderListTile(
-                  index: index,
-                  order: item,
-                  showCost: _isAdmin,
-                  onTap: () {
-                    _nextToOrderDetail(context, item);
-                  },
-                );
-              },
+            child: Column(
+              children: [
+                OrderListHeading(showCost: _isAdmin),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: orders.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final item = orders[index];
+                      return OrderListTile(
+                        index: index,
+                        order: item,
+                        showCost: _isAdmin,
+                        onTap: () {
+                          _nextToOrderDetail(context, item);
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           );
         } else {

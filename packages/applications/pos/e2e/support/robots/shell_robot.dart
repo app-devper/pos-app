@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pos/presentation/core/page_bar.dart';
 import '../env.dart';
 import '../pump.dart';
+import 'package:pos/presentation/order/bill_summary.dart';
 
 /// Long enough for a screen's first load to answer and, if it fails, for the
 /// error snackbar or alert to show: the local server answers in well under
@@ -62,7 +63,7 @@ class ShellRobot {
       _openFromTab('ขายสินค้า', find.text('ตะกร้าสินค้า #1'));
 
   Future<void> openOrders() =>
-      _openFromTab('รายการขาย', find.text('สรุปรายการ'));
+      _openFromTab('รายการขาย', find.byType(BillSummary));
 
   Future<void> openProducts() =>
       _openFromTab('สินค้า', searchField('ค้นหาสิ่งที่คุณต้องการ...'));

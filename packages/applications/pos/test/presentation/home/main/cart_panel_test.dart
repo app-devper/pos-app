@@ -74,6 +74,24 @@ void main() {
     expect(events, isEmpty);
   });
 
+  testWidgets('an empty cart invites a first item instead of heading '
+      'empty columns', (tester) async {
+    await _pump(tester);
+
+    expect(find.text('สแกนบาร์โค้ด หรือแตะสินค้าเพื่อเพิ่มลงตะกร้า'),
+        findsOneWidget);
+    expect(find.text('จำนวน'), findsNothing);
+  });
+
+  testWidgets('a cart with lines heads its columns and drops the invitation',
+      (tester) async {
+    await _pump(tester, lines: 1);
+
+    expect(find.text('จำนวน'), findsOneWidget);
+    expect(find.text('สแกนบาร์โค้ด หรือแตะสินค้าเพื่อเพิ่มลงตะกร้า'),
+        findsNothing);
+  });
+
   testWidgets('with lines, the one filled button pays the total',
       (tester) async {
     final events = await _pump(tester, lines: 2, total: 50);

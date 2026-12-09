@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 // Package imports:
+import 'package:design_system/theme/app_colors.dart';
 import 'package:design_system/theme/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -76,6 +77,31 @@ void main() {
   // of buttons and price left its 40 px of padding and the product name no
   // room. A cart that narrow puts the quantity controls on a row of their
   // own, under the name, unit and price.
+  for (final width in [309.0, 400.0]) {
+    testWidgets(
+        'a $width px cart line says what its controls are: a labelled '
+        'oversell switch, a quantity chip, a neutral minus', (tester) async {
+      // Arrange
+      useViewSize(tester, phoneSize);
+
+      // Act
+      await tester.pumpWidget(_host(width, discount: 0));
+
+      // Assert
+      expect(tester.takeException(), isNull);
+      expect(find.text('ขายเกินสต็อก'), findsOneWidget);
+      final quantity = tester.widget<Text>(find.text('12x'));
+      expect(quantity.style?.decoration, isNot(TextDecoration.underline));
+      final chip = tester.widget<Container>(find
+          .ancestor(of: find.text('12x'), matching: find.byType(Container))
+          .first);
+      expect((chip.decoration as BoxDecoration?)?.border, isNotNull);
+      final minus = tester.widget<Icon>(find.byIcon(Icons.remove));
+      final colors = AppColors.light;
+      expect(minus.color, colors.textPrimary);
+    });
+  }
+
   testWidgets('a cart line fits the 309 px cart of a 360 px phone',
       (tester) async {
     // Arrange
@@ -152,13 +178,13 @@ void main() {
     }, variant: _densities);
   }
 
-  testWidgets('a 480 px cart line keeps its buttons beside the name',
+  testWidgets('a 520 px cart line keeps its buttons beside the name',
       (tester) async {
     // Arrange
     useViewSize(tester, desktopSize);
 
     // Act
-    await tester.pumpWidget(_host(480, discount: 0));
+    await tester.pumpWidget(_host(520, discount: 0));
 
     // Assert
     expect(tester.takeException(), isNull);

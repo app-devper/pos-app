@@ -79,8 +79,12 @@ void main() {
     setUpAll(loadAppFonts);
     tearDown(() async => sl.reset());
 
-    Future<void> pump(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(400, 800);
+    /// The list [width] wide; in a [screen] that wide (the window), by
+    /// default a phone's own width.
+    Future<void> pump(WidgetTester tester,
+        {double width = 400, double textScale = 1, double? screen}) async {
+      final window = screen ?? width;
+      tester.view.physicalSize = Size(window, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       sl.registerFactory(
@@ -88,13 +92,86 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         theme: CustomTheme.mainTheme,
         localizationsDelegates: const [thaiLanguages],
-        home: Scaffold(
-          body: ProductsWidget(
-              onSelected: (_) {}, onMenu: () {}, onAdd: () {}),
+        home: MediaQuery(
+          data: MediaQueryData(
+              size: Size(window, 800),
+              textScaler: TextScaler.linear(textScale)),
+          child: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: ProductsWidget(
+                    onSelected: (_) {}, onMenu: () {}, onAdd: () {}),
+              ),
+            ),
+          ),
         ),
       ));
       await tester.pump();
     }
+
+    testWidgets('a 250 px pane at a large text size shows every pill whole',
+        (tester) async {
+      await pump(tester, width: 250, textScale: 1.3);
+
+      expect(tester.takeException(), isNull);
+      final pane = tester.getRect(find.byType(ProductsWidget));
+      for (final pill in ['ทั้งหมด 4', 'ใกล้หมด 2', 'หมด 1']) {
+        final rect = tester.getRect(find.text(pill));
+        expect(rect.right, lessThanOrEqualTo(pane.right), reason: pill);
+      }
+    });
+
+    // The desktop's 320 px pane and a tablet's 250 px one, in a wide
+    // window; a 320 px phone, whose row also holds the ⋮ menu.
+    for (final (width, screen, least) in [
+      (320.0, 1400.0, 150.0),
+      (250.0, 1024.0, 90.0),
+      (320.0, 320.0, 80.0),
+    ]) {
+      testWidgets(
+          'the search keeps a usable text area: $width px in $screen px',
+          (tester) async {
+        await pump(tester, width: width, screen: screen);
+
+        final text = tester.getRect(find.byType(EditableText));
+        expect(text.width, greaterThanOrEqualTo(least));
+      });
+    }
+
+    testWidgets('the sort button names the order it shows, and a tap swaps it',
+        (tester) async {
+      await pump(tester);
+
+      expect(find.text('ชื่อ'), findsOneWidget);
+      expect(find.byTooltip('เรียงตามคงเหลือ'), findsOneWidget);
+
+      await tester.tap(find.text('ชื่อ'));
+      await tester.pump();
+
+      expect(find.text('คงเหลือ'), findsOneWidget);
+      expect(find.byTooltip('เรียงตามชื่อ'), findsOneWidget);
+    });
+
+    testWidgets('the search field looks like the selling screen\'s',
+        (tester) async {
+      await pump(tester);
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.decoration?.fillColor, AppColors.light.surfaceSunken);
+      expect((field.decoration?.enabledBorder as OutlineInputBorder?)
+          ?.borderRadius, BorderRadius.circular(AppRadius.search));
+      expect(find.byTooltip('ล้างคำค้น'), findsNothing,
+          reason: 'an empty search has nothing to clear');
+
+      await tester.enterText(find.byType(TextField), 'para');
+      await tester.pump();
+      await tester.tap(find.byTooltip('ล้างคำค้น'));
+      await tester.pump();
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          isEmpty);
+    });
 
     testWidgets('the pills say how many each holds; ใกล้หมด is in the '
         'warning tone', (tester) async {

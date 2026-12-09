@@ -31,7 +31,19 @@ class LanguageTh extends Languages {
   String get changeLanguage => "เปลี่ยนภาษา";
 
   @override
-  String get ordersTitle => "สรุปรายการ";
+  String get ordersTitle => "รายการขาย";
+
+  @override
+  String get billColumnNumber => "เลขที่บิล";
+
+  @override
+  String get billColumnTime => "เวลา · ลูกค้า";
+
+  @override
+  String get billColumnCost => "ต้นทุน · กำไร";
+
+  @override
+  String get billColumnAmount => "ยอดเงิน";
 
   @override
   String get orderSelectEndDate => "เลือกวันที่สิ้นสุด";
@@ -127,6 +139,12 @@ class LanguageTh extends Languages {
   String get sortByName => "เรียงตามชื่อ";
 
   @override
+  String get sortedByNameShort => "ชื่อ";
+
+  @override
+  String get sortedByBalanceShort => "คงเหลือ";
+
+  @override
   String get addSupplier => "เพิ่มร้านขายสินค้า";
 
   @override
@@ -194,6 +212,9 @@ class LanguageTh extends Languages {
 
   @override
   String allowOversell(String name) => "อนุญาตขายเกินสต็อก $name";
+
+  @override
+  String get oversellShort => "ขายเกินสต็อก";
 
   @override
   String oversellAllowed(String name) => "อนุญาตขายเกินสต็อกแล้ว $name";

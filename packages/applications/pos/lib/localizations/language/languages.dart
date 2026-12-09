@@ -22,6 +22,15 @@ abstract class Languages {
 
   String get ordersTitle;
 
+  /// A wide bills list's column headings.
+  String get billColumnNumber;
+
+  String get billColumnTime;
+
+  String get billColumnCost;
+
+  String get billColumnAmount;
+
   String get orderSelectStartDate;
 
   String get orderSelectEndDate;
@@ -88,6 +97,11 @@ abstract class Languages {
 
   String get sortByName;
 
+  /// The sort button's face: the order the list shows now.
+  String get sortedByNameShort;
+
+  String get sortedByBalanceShort;
+
   String get addSupplier;
 
   String get chooseProduct;
@@ -137,6 +151,9 @@ abstract class Languages {
   String changeQuantity(String name);
 
   String allowOversell(String name);
+
+  /// The oversell switch's own short, visible label.
+  String get oversellShort;
 
   String oversellAllowed(String name);
 
