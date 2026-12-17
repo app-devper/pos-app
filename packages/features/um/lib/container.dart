@@ -11,6 +11,7 @@ import 'package:common/core/network/custom_client.dart';
 import 'package:common/core/network/http_logging_interceptor.dart';
 import 'package:common/core/network/unauthorized_interceptor.dart';
 import 'package:common/injection.dart';
+import 'package:http/http.dart' show BaseRequest;
 import 'package:logging/logging.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -113,9 +114,18 @@ Future<void> initUm() async {
   );
 
   sl<CustomClient>().addInterceptor(
-    UnauthorizedInterceptor(onUnauthorized: _onUnauthorized),
+    UnauthorizedInterceptor(
+      onUnauthorized: _onUnauthorized,
+      isCurrentSession: _isCurrentSession,
+    ),
   );
 }
+
+const _authorization = 'Authorization';
+
+bool _isCurrentSession(BaseRequest request) =>
+    request.headers[_authorization] ==
+    sl<NetworkConfig>().getHeaders(request.url)[_authorization];
 
 Future<void> _onUnauthorized() async {
   sl<KeepAliveScheduler>().stop();

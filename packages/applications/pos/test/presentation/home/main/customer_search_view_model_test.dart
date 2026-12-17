@@ -142,12 +142,12 @@ void main() {
     expect(vm.items.value, isEmpty);
   });
 
-  test('searching before the cache loads does not throw', () {
+  test('searching before the cache loads still reads as loading', () {
     final vm = buildViewModel(FakeCustomerRepository(customers: _cached));
 
     vm.searchCustomer('สม');
 
-    expect(vm.items.value, isEmpty);
+    expect(vm.items.value, isNull);
   });
 
   test('a first load that fails says so, and a retry clears it', () async {
@@ -174,6 +174,24 @@ void main() {
 
     await vm.getCacheCustomers();
 
+    expect(vm.items.value!.map((c) => c.id), ['2']);
+  });
+
+  test('typing before a load that fails does not hide the failure', () async {
+    // Arrange
+    final repo = _FlakyCustomers();
+    final vm = buildViewModel(repo);
+
+    // Act
+    final loading = vm.getCacheCustomers();
+    vm.searchCustomer('Somsri');
+    await loading;
+    final message = vm.error.value;
+    repo.offline = false;
+    await vm.getCacheCustomers();
+
+    // Assert
+    expect(message, isNotNull);
     expect(vm.items.value!.map((c) => c.id), ['2']);
   });
 }

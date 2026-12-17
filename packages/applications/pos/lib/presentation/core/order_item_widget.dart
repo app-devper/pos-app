@@ -202,6 +202,7 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
                 }
                 setState(() {
                   _orderItem.overridePriceType(price.customerType);
+                  _discountPercentController.text = _percentText();
                 });
               },
             ),

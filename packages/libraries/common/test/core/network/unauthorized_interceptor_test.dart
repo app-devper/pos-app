@@ -75,4 +75,22 @@ void main() {
 
     expect(calls, 2);
   });
+
+  test('ignores a 401 for a request of a session that is over', () async {
+    var calls = 0;
+    final interceptor = UnauthorizedInterceptor(
+      onUnauthorized: () async => calls = calls + 1,
+      isCurrentSession: (request) =>
+          request.headers['Authorization'] == 'Bearer new',
+    );
+    http.Response refusal(String token) => http.Response('', 401,
+        request: http.Request('GET', Uri.parse('http://api.test/products'))
+          ..headers['Authorization'] = 'Bearer $token');
+
+    await interceptor.onResponse(refusal('old'));
+    expect(calls, 0);
+
+    await interceptor.onResponse(refusal('new'));
+    expect(calls, 1);
+  });
 }

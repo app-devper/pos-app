@@ -1,11 +1,9 @@
-import 'dart:async';
-
 // Flutter imports:
 import 'package:flutter/material.dart';
 
 // Package imports:
 import 'package:pos/presentation/core/page_bar.dart';
-import 'package:design_system/widgets/snack_bar.dart';
+import 'package:design_system/widgets/error_state.dart';
 import 'package:intl/intl.dart';
 
 // Project imports:
@@ -30,9 +28,7 @@ class _ProductsExpiredPageState extends State<ProductsExpiredPage> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _format = NumberFormat("#,##0.00", "en_US");
 
-  late CustomSnackBar _snackBar;
   late ProductsExpiredViewModel _viewModel;
-  late StreamSubscription<String> _errors;
 
   Range _value = Range.before180Days;
 
@@ -40,28 +36,20 @@ class _ProductsExpiredPageState extends State<ProductsExpiredPage> {
   void initState() {
     super.initState();
     _viewModel = sl<ProductsExpiredViewModel>();
-    _errors = _viewModel.errors.listen(_showError);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _viewModel.initData();
       _viewModel.selectRange(_value);
     });
   }
 
-  void _showError(String message) {
-    _snackBar.hideAll();
-    _snackBar.showErrorSnackBar(message);
-  }
-
   @override
   void dispose() {
-    _errors.cancel();
     _viewModel.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    _snackBar = CustomSnackBar(key: const Key("snackbar"), context: context);
     return Scaffold(
       key: _scaffoldKey,
       appBar: buildPageBar(
@@ -162,6 +150,12 @@ class _ProductsExpiredPageState extends State<ProductsExpiredPage> {
                 strokeCap: StrokeCap.round,
               ),
             ),
+          );
+        }
+        final error = state.error;
+        if (error != null) {
+          return Expanded(
+            child: ErrorState(message: error, onRetry: _viewModel.retry),
           );
         }
         return _buildProductLots(state.items);

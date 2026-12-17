@@ -23,10 +23,6 @@ class DateFormatter extends TextInputFormatter {
       TextEditingValue oldValue, TextEditingValue newValue) {
     int selectionIndex;
 
-    String date;
-    String month;
-    int year;
-
     // Get the previous and current input strings
     String pText = oldValue.text;
     String cText = newValue.text;
@@ -84,7 +80,7 @@ class DateFormatter extends TextInputFormatter {
               (mm == 02 || mm == 04 || mm == 06 || mm == 09 || mm == 11)) ||
 
           /// If the date is greater than 29, the month cannot be Feb
-          /// (Leap years will be dealt with, when user enters the Year)
+          /// (29 February of a common year is refused by the field's validator)
           (dd > 29 && (mm == 02))) {
         // Remove char
         cText = cText.substring(0, 4);
@@ -145,17 +141,6 @@ class DateFormatter extends TextInputFormatter {
       if (cText.substring(9, 10) == "/") {
         // Remove char
         cText = cText.substring(0, 9);
-      }
-
-      /// If the year entered is not a leap year but the date entered is February 29,
-      /// it will be advanced to the next valid date
-      date = cText.substring(0, 2);
-      month = cText.substring(3, 5);
-      year = int.parse(cText.substring(6, 10));
-      bool isNotLeapYear =
-          !((year % 4 == 0) && (year % 100 != 0) || (year % 400 == 0));
-      if (isNotLeapYear && month == "02" && date == "29") {
-        cText = "01/03/$year";
       }
     }
 

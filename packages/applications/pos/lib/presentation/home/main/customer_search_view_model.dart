@@ -27,7 +27,8 @@ class CustomerSearchViewModel {
 
   ValueListenable<String?> get error => _error;
 
-  List<Customer> _customers = [];
+  /// Null until a load succeeds: there is nothing to search before that.
+  List<Customer>? _customers;
   String _query = '';
 
   Future<void> getCacheCustomers() async {
@@ -40,17 +41,19 @@ class CustomerSearchViewModel {
       // What was typed while the customers loaded still applies.
       searchCustomer(_query);
     } on Exception catch (e) {
-      if (_items.value == null) _error.value = toFailure(e).getMessage();
+      if (_customers == null) _error.value = toFailure(e).getMessage();
     }
   }
 
   void searchCustomer(String term) {
     _query = term;
+    final customers = _customers;
+    if (customers == null) return;
     if (term.isEmpty) {
-      _items.value = _customers;
+      _items.value = customers;
     } else {
       final lower = term.toLowerCase();
-      _items.value = _customers
+      _items.value = customers
           .where((item) =>
               item.name.toLowerCase().contains(lower) ||
               item.phone.contains(term))

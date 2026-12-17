@@ -247,14 +247,9 @@ class ProductRepositoryImpl implements ProductRepository {
         await posService.addProductUnit(param.toProductUnitRequest());
     final unit =
         (jsonOrThrow(response) as Map<String, dynamic>).toProductUnitDomain();
-    for (var element in cache.items) {
-      if (element.id == unit.productId) {
-        element.units.add(unit);
-        break;
-      }
-    }
     // pos-api creates the Unit's Price beside it and answers with the Unit
-    // only. A Unit held without a Price sells at nothing.
+    // only. A Unit held without a Price would sell at nothing, so the
+    // catalogue is read afresh instead of adding it here.
     cache.invalidate();
     return unit;
   }
@@ -392,14 +387,14 @@ class ProductRepositoryImpl implements ProductRepository {
     final response = await posService.updateProductStockSequence(
         param.toUpdateProductStockSequenceRequest());
     final stocks = (jsonOrThrow(response) as List).toProductStocksDomain();
-    // pos-api answers with the Stocks it was sent, one Unit's; the Product's
-    // other Units keep theirs.
-    final unitIds = {for (final stock in stocks) stock.unitId};
+    // pos-api answers with the Stocks it was sent only: the other Units'
+    // Stocks, and any received since the dialog opened, are kept.
+    final answered = {for (final stock in stocks) stock.id};
     for (var element in cache.items) {
       if (element.id == param.productId) {
         element.stocks = [
           for (final stock in element.stocks)
-            if (!unitIds.contains(stock.unitId)) stock,
+            if (!answered.contains(stock.id)) stock,
           ...stocks,
         ];
         break;

@@ -532,4 +532,31 @@ void main() {
     });
   });
 
+  test('a keep-alive answered during the logout request does not keep ticking',
+      () async {
+    // Arrange
+    tokenStorage.token = 'tok.old';
+    final loggedOut = Completer<http.Response>();
+    final client = CustomClient(
+        inner: MockClient((request) async =>
+            request.url.path.endsWith('/keep-alive')
+                ? http.Response('{"accessToken":"tok.new"}', 200)
+                : await loggedOut.future));
+    final repo = LoginRepositoryImpl(
+      service: UmService(networkConfig: FakeNetworkConfig(), client: client),
+      tokenStorage: tokenStorage,
+      appSession: appSession,
+      keepAliveScheduler: scheduler,
+    );
+
+    // Act
+    final leaving = repo.logoutUser();
+    await repo.keepAlive();
+    loggedOut.complete(http.Response('{}', 200));
+    await leaving;
+
+    // Assert
+    expect(tokenStorage.token, isEmpty);
+    expect(scheduler.isStarted, isFalse);
+  });
 }

@@ -153,6 +153,8 @@ class LoginRepositoryImpl implements LoginRepository {
     try {
       await _service.logoutUser();
     } on Exception catch (_) {} finally {
+      // A keep-alive answered meanwhile has started it again.
+      _keepAliveScheduler.stop();
       await _tokenStorage.clear();
       _appSession.clear();
     }

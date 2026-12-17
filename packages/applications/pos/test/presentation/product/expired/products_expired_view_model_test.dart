@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:common/core/error/exception.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos/domain/model/product/param.dart';
 import 'package:pos/domain/model/product/product.dart';
@@ -158,5 +159,30 @@ void main() {
     await newer;
     expect(viewModel.state.value.items.single.id, 'new');
     expect(viewModel.state.value.loading, isFalse);
+  });
+
+  test('a range that fails to load does not show the previous range', () async {
+    // Arrange
+    final repo = _ScriptedLots();
+    final viewModel = buildViewModel(repo);
+    final first = viewModel.selectRange(Range.expired90Day);
+    repo.pending[0].complete([lot('old')]);
+    await first;
+
+    // Act
+    final failing = viewModel.selectRange(Range.before30Days);
+    repo.pending[1].completeError(const NetworkException(message: 'offline'));
+    await failing;
+    final failed = viewModel.state.value;
+    final retry = viewModel.retry();
+    repo.pending[2].complete([lot('new')]);
+    await retry;
+
+    // Assert
+    expect(failed.items, isEmpty);
+    expect(failed.totalCost, 0);
+    expect(failed.error, 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่');
+    expect(viewModel.state.value.items.single.id, 'new');
+    expect(viewModel.state.value.error, isNull);
   });
 }

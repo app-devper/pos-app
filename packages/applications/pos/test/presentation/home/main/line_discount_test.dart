@@ -58,4 +58,31 @@ void main() {
     // Assert
     expect(line.discount, 1250);
   });
+
+  testWidgets('choosing another price shows the discount as a share of it',
+      (tester) async {
+    // Arrange
+    useViewport(tester, const Size(800, 1000));
+    final line = _line()..updateDiscount(1000);
+    line.product.prices.add(ProductPrice(
+        id: 'pr2',
+        productId: 'p1',
+        unitId: 'u1',
+        customerType: 'Wholesaler',
+        price: 4000));
+    await tester.pumpWidget(formPageApp(
+        Scaffold(body: OrderItemWidget(orderItem: line, onRemove: () {}))));
+    final percent = find.byType(TextField).at(1);
+    expect(tester.widget<TextField>(percent).controller!.text, '20.00');
+
+    // Act
+    await tester.tap(find.byType(DropdownButtonFormField<ProductPrice>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('4,000').last);
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(line.discount, 1000);
+    expect(tester.widget<TextField>(percent).controller!.text, '25.00');
+  });
 }

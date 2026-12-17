@@ -12,11 +12,16 @@ class ProductsExpiredState {
   final List<ListItem> ranges;
   final bool loading;
 
+  /// Non-null when the range picked last could not be loaded. Every other
+  /// change clears it.
+  final String? error;
+
   const ProductsExpiredState({
     this.items = const [],
     this.totalCost = 0,
     this.ranges = const [],
     this.loading = false,
+    this.error,
   });
 
   ProductsExpiredState copyWith({
@@ -24,12 +29,14 @@ class ProductsExpiredState {
     double? totalCost,
     List<ListItem>? ranges,
     bool? loading,
+    String? error,
   }) {
     return ProductsExpiredState(
       items: items ?? this.items,
       totalCost: totalCost ?? this.totalCost,
       ranges: ranges ?? this.ranges,
       loading: loading ?? this.loading,
+      error: error,
     );
   }
 }

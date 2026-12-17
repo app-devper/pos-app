@@ -305,7 +305,18 @@ void main() {
           barcode: '999',
           volume: 0,
           volumeUnit: ''));
-      expect(cached.units, hasLength(2));
+      expect(built.cache.needsRefresh, isTrue);
+      expect(cached.units.map((u) => u.id), ['u1'],
+          reason: 'without its price the Unit would sell at nothing');
+      cached.units.add(ProductUnit(
+          id: 'u2',
+          productId: 'p1',
+          unit: 'แผง',
+          costPrice: 50,
+          size: 10,
+          barcode: '999',
+          volume: 0,
+          volumeUnit: ''));
 
       built = _build(
           _Recorder(body: jsonEncode(_unitJson(id: 'u2', barcode: '111'))),
@@ -355,7 +366,10 @@ void main() {
       expect(cached.stocks.map((s) => s.id), ['s2', 's3']);
     });
 
-    test('updateProductStockSequence replaces the cached lots', () async {
+    test('updateProductStockSequence keeps a lot received since, unsent',
+        () async {
+      // Arrange: s1 was received after the dialog opened, so the answer
+      // holds s9 only.
       final cached = await _cachedProduct();
       final built = _build(_Recorder(body: jsonEncode([_stockJson(id: 's9')])),
           cached: [cached]);
@@ -363,7 +377,7 @@ void main() {
       await built.repo.updateProductStockSequence(
           UpdateProductStockSequenceParam(productId: 'p1', stocks: const []));
 
-      expect(cached.stocks.single.id, 's9');
+      expect(cached.stocks.map((stock) => stock.id), ['s1', 's9']);
     });
 
     test('a write for a product nobody cached is a no-op, not a crash',

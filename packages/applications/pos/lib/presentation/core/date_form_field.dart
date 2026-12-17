@@ -63,6 +63,9 @@ class DateFormField extends StatelessWidget {
     if (missing != null) return missing;
     final date = _parse(value!.trim());
     if (date == null) return 'รูปแบบวันที่ไม่ถูกต้อง';
+    if (date.isBefore(_firstDate)) {
+      return 'โปรดระบุปีตั้งแต่ ค.ศ. ${_firstDate.year}';
+    }
     // A Buddhist year (2570) reads as a date 543 years away.
     return date.isAfter(_lastDate) ? 'โปรดระบุปีเป็น ค.ศ.' : null;
   }
