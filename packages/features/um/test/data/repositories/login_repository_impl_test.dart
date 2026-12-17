@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:common/config/app_config.dart';
@@ -355,6 +356,36 @@ void main() {
       expect(appSession.getAccessToken(), 'tok.new');
       expect(scheduler.isStarted, isTrue);
     });
+  });
+
+  test('a keep-alive answered after signing out does not bring the session back',
+      () async {
+    // Arrange
+    tokenStorage.token = 'tok.old';
+    final answer = Completer<http.Response>();
+    final client = CustomClient(
+        inner: MockClient((request) async =>
+            request.url.path.endsWith('/keep-alive')
+                ? await answer.future
+                : http.Response('{}', 200)));
+    final repo = LoginRepositoryImpl(
+      service: UmService(networkConfig: FakeNetworkConfig(), client: client),
+      tokenStorage: tokenStorage,
+      appSession: appSession,
+      keepAliveScheduler: scheduler,
+    );
+
+    // Act
+    final refreshing = repo.keepAlive();
+    await pumpEventQueue();
+    await repo.logoutUser();
+    answer.complete(http.Response('{"accessToken":"tok.new"}', 200));
+    await refreshing;
+
+    // Assert
+    expect(tokenStorage.token, isEmpty);
+    expect(appSession.getAccessToken(), isEmpty);
+    expect(scheduler.isStarted, isFalse);
   });
 
   group('logoutUser', () {

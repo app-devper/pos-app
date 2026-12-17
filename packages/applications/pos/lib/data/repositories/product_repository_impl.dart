@@ -45,11 +45,11 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Future<List<Product>> getProducts() async {
-    final response = await posService.getProducts();
-    final result = (jsonOrThrow(response) as List).toProductsDomain();
-    cache.fill(result);
-    return cache.items;
+  Future<List<Product>> getProducts() {
+    return cache.refresh(() async {
+      final response = await posService.getProducts();
+      return (jsonOrThrow(response) as List).toProductsDomain();
+    });
   }
 
   @override
@@ -253,7 +253,9 @@ class ProductRepositoryImpl implements ProductRepository {
         break;
       }
     }
-    cache.touch();
+    // pos-api creates the Unit's Price beside it and answers with the Unit
+    // only. A Unit held without a Price sells at nothing.
+    cache.invalidate();
     return unit;
   }
 
@@ -390,9 +392,16 @@ class ProductRepositoryImpl implements ProductRepository {
     final response = await posService.updateProductStockSequence(
         param.toUpdateProductStockSequenceRequest());
     final stocks = (jsonOrThrow(response) as List).toProductStocksDomain();
+    // pos-api answers with the Stocks it was sent, one Unit's; the Product's
+    // other Units keep theirs.
+    final unitIds = {for (final stock in stocks) stock.unitId};
     for (var element in cache.items) {
       if (element.id == param.productId) {
-        element.stocks = stocks;
+        element.stocks = [
+          for (final stock in element.stocks)
+            if (!unitIds.contains(stock.unitId)) stock,
+          ...stocks,
+        ];
         break;
       }
     }

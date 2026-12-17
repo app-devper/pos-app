@@ -11,7 +11,6 @@ import 'package:common/core/ext/number_ext.dart';
 import 'package:common/core/ext/widget_ext.dart';
 import 'package:common/core/form/form_validators.dart';
 import 'package:design_system/design_system.dart';
-import 'package:intl/intl.dart';
 
 // Project imports:
 import 'package:pos/container.dart';
@@ -19,13 +18,12 @@ import 'package:pos/domain/model/product/param.dart';
 import 'package:pos/domain/model/product/product.dart';
 import 'package:pos/domain/repositories/product_repository.dart';
 import 'package:pos/localizations/language/languages.dart';
-import 'package:pos/presentation/core/core_widget.dart';
+import 'package:pos/presentation/core/date_form_field.dart';
 import 'package:pos/presentation/product/core/catalogue_edit.dart';
 
 const _quantityMaxLength = 4;
 const _priceMaxLength = 10;
 const _lotNumberMaxLength = 20;
-const _dateMaxLength = 10;
 
 class ProductStockWidget extends StatefulWidget {
   final ProductUnit unit;
@@ -140,18 +138,6 @@ class _ProductStockWidgetState extends State<ProductStockWidget> {
     super.dispose();
   }
 
-  Future<void> _selectDate(TextEditingController controller) async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: controller.text.tryParseDate() ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2101),
-    );
-    if (picked != null && picked != DateTime.now()) {
-      controller.text = DateFormat('dd/MM/yyyy').format(picked);
-    }
-  }
-
   /// Blank means 0: the lot follows the unit's price or cost.
   double _moneyOrZero(TextEditingController controller) =>
       double.tryParse(controller.text.trim()) ?? 0;
@@ -223,10 +209,10 @@ class _ProductStockWidgetState extends State<ProductStockWidget> {
           min: 1,
         ),
       ),
-      _dateField(
+      DateFormField(
         controller: _importDateController,
         label: 'วันที่นำเข้า',
-        tooltip: Languages.of(context).pickImportDate,
+        pickerTooltip: Languages.of(context).pickImportDate,
       ),
       TextFormField(
         inputFormatters: [
@@ -272,47 +258,12 @@ class _ProductStockWidgetState extends State<ProductStockWidget> {
           hint: 'โปรดระบุหมายเลขล็อต',
         ),
       ),
-      _dateField(
+      DateFormField(
         controller: _expireDateController,
         label: 'วันหมดอายุ',
-        tooltip: Languages.of(context).pickExpiryDate,
+        pickerTooltip: Languages.of(context).pickExpiryDate,
       ),
     ];
-  }
-
-  Widget _dateField({
-    required TextEditingController controller,
-    required String label,
-    required String tooltip,
-  }) {
-    return TextFormField(
-      inputFormatters: [
-        LengthLimitingTextInputFormatter(_dateMaxLength),
-        DateFormatter(),
-      ],
-      controller: controller,
-      keyboardType: TextInputType.number,
-      textInputAction: TextInputAction.next,
-      decoration: appFieldDecoration(
-        context,
-        label: label,
-        hint: 'โปรดระบุ$label',
-        suffix: IconButton(
-          tooltip: tooltip,
-          icon: const Icon(Icons.calendar_today),
-          splashRadius: 20,
-          color: Theme.of(context).colorScheme.primary,
-          onPressed: () => _selectDate(controller),
-        ),
-      ),
-      validator: (value) {
-        final missing = FormValidators.required(value, label);
-        if (missing != null) return missing;
-        return value!.trim().tryParseDate() == null
-            ? 'รูปแบบวันที่ไม่ถูกต้อง'
-            : null;
-      },
-    );
   }
 
   Widget _buildDelete(ProductStock stock) {

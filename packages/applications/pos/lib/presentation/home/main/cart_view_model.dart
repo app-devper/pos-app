@@ -91,10 +91,14 @@ class CartViewModel {
           _lookupErrors.emit("ไม่พบสินค้า");
           return;
         }
-        final productItem = result
-            .toProductItems()
-            .firstWhere((item) => item.unit.barcode == serialNumber);
-        scannedSale.addLine(productItem);
+        // Asked again: a second scan of the same barcode may have put its
+        // line on the sale while this one was being looked up.
+        if (!scannedSale.increaseBarcode(serialNumber)) {
+          final productItem = result
+              .toProductItems()
+              .firstWhere((item) => item.unit.barcode == serialNumber);
+          scannedSale.addLine(productItem);
+        }
       }
     } catch (e) {
       if (!_disposed) _lookupErrors.emit(toFailure(e).getMessage());

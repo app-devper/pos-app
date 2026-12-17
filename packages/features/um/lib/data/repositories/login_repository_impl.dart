@@ -138,6 +138,9 @@ class LoginRepositoryImpl implements LoginRepository {
     final mapper = LoginMapper();
     final response = await _service.keepAlive();
     final result = mapper.toLoginDomain(jsonOrThrow(response));
+    // Signed out, or in as someone else, while this was on its way: the
+    // answer belongs to a session that is over.
+    if (await _tokenStorage.read() != accessToken) return result;
     await _tokenStorage.save(result.accessToken);
     _appSession.setAccessToken(result.accessToken);
     _keepAliveScheduler.start();

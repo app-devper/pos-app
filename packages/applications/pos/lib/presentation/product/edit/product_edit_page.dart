@@ -431,9 +431,15 @@ class _ProductEditPageState extends State<ProductEditPage> {
         _registrationNoController,
       ];
 
+  /// The product as last read. pos-api overwrites every field with what it is
+  /// sent, so what the form does not show is sent back as it was.
+  Product get _held => _loaded ?? widget.product;
+
   RequestDrugInfo? _getDrugInfo() {
-    final hasData =
-        _drugControllers.any((c) => c.text.trim().isNotEmpty) || _isControlled;
+    final interactions = _held.drugInfo?.drugInteractions;
+    final hasData = _drugControllers.any((c) => c.text.trim().isNotEmpty) ||
+        _isControlled ||
+        (interactions?.isNotEmpty ?? false);
     if (!hasData) return null;
     return RequestDrugInfo(
       genericName: _genericNameController.text.trim(),
@@ -448,6 +454,7 @@ class _ProductEditPageState extends State<ProductEditPage> {
       manufacturer: _manufacturerController.text.trim(),
       registrationNo: _registrationNoController.text.trim(),
       isControlled: _isControlled,
+      drugInteractions: interactions,
     );
   }
 
@@ -464,7 +471,7 @@ class _ProductEditPageState extends State<ProductEditPage> {
   ProductParam _getProductParam() {
     return ProductParam(
       name: _nameEditingController.text.trim(),
-      nameEn: null,
+      nameEn: _held.nameEn,
       description: _descriptionEditingController.text.trim(),
       price: 0,
       costPrice: 0,
@@ -483,7 +490,7 @@ class _ProductEditPageState extends State<ProductEditPage> {
   }
 
   void _showConfirmDialog(BuildContext context) {
-    final product = _loaded ?? widget.product;
+    final product = _held;
     showConfirmDialog(context, productDeleteQuestion(product), () {
       _viewModel.removeProductById(widget.product.id);
     });

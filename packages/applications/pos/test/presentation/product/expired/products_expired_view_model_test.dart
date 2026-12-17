@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos/domain/model/product/param.dart';
 import 'package:pos/domain/model/product/product.dart';
@@ -35,6 +37,18 @@ class FakeProductRepository implements ProductRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// Answers each range only when the test completes it, in any order.
+class _ScriptedLots extends FakeProductRepository {
+  final pending = <Completer<List<ProductLot>>>[];
+
+  @override
+  Future<List<ProductLot>> getProductLots(GetLotsRangeParam param) {
+    final answer = Completer<List<ProductLot>>();
+    pending.add(answer);
+    return answer.future;
+  }
 }
 
 ProductsExpiredViewModel buildViewModel(FakeProductRepository repo) {
@@ -107,6 +121,42 @@ void main() {
 
     expect(viewModel.state.value.items, hasLength(2));
     expect(viewModel.state.value.totalCost, 12.5 * 4 + 3 * 10);
+    expect(viewModel.state.value.loading, isFalse);
+  });
+
+  test('a slow answer for an earlier range does not replace the newer one',
+      () async {
+    // Arrange
+    final repo = _ScriptedLots();
+    final viewModel = buildViewModel(repo);
+    final older = viewModel.selectRange(Range.expired90Day);
+    final newer = viewModel.selectRange(Range.before30Days);
+
+    // Act
+    repo.pending[1].complete([lot('new')]);
+    await newer;
+    repo.pending[0].complete([lot('old')]);
+    await older;
+
+    // Assert
+    expect(viewModel.state.value.items.single.id, 'new');
+    expect(viewModel.state.value.loading, isFalse);
+  });
+
+  test('an earlier range that answers first does not end the loading',
+      () async {
+    final repo = _ScriptedLots();
+    final viewModel = buildViewModel(repo);
+    final older = viewModel.selectRange(Range.expired90Day);
+    final newer = viewModel.selectRange(Range.before30Days);
+
+    repo.pending[0].completeError(Exception('offline'));
+    await older;
+    expect(viewModel.state.value.loading, isTrue);
+
+    repo.pending[1].complete([lot('new')]);
+    await newer;
+    expect(viewModel.state.value.items.single.id, 'new');
     expect(viewModel.state.value.loading, isFalse);
   });
 }

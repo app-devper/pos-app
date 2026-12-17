@@ -27,11 +27,11 @@ class CustomerRepositoryImpl implements CustomerRepository {
   }
 
   @override
-  Future<List<Customer>> getCustomers() async {
-    final response = await posService.getCustomers();
-    final customers = (jsonOrThrow(response) as List).toCustomersDomain();
-    _customers.fill(customers);
-    return customers;
+  Future<List<Customer>> getCustomers() {
+    return _customers.refresh(() async {
+      final response = await posService.getCustomers();
+      return (jsonOrThrow(response) as List).toCustomersDomain();
+    });
   }
 
   @override

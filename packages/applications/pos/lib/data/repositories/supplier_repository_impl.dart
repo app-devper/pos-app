@@ -34,11 +34,11 @@ class SupplierRepositoryImpl implements SupplierRepository {
   }
 
   @override
-  Future<List<Supplier>> getSuppliers() async {
-    final response = await posService.getSuppliers();
-    final suppliers = (jsonOrThrow(response) as List).toSuppliersDomain();
-    _suppliers.fill(suppliers);
-    return suppliers;
+  Future<List<Supplier>> getSuppliers() {
+    return _suppliers.refresh(() async {
+      final response = await posService.getSuppliers();
+      return (jsonOrThrow(response) as List).toSuppliersDomain();
+    });
   }
 
   @override

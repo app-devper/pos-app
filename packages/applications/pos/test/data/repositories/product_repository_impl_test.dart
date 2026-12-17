@@ -385,6 +385,60 @@ void main() {
     });
   });
 
+  test('reordering one unit\'s lots keeps the lots of the other units',
+      () async {
+    // Arrange: pos-api answers with the lots it was sent, not all of them.
+    final cached = await _cachedProduct();
+    final box = await _cachedProduct();
+    cached.stocks = [
+      cached.stocks.single,
+      ProductStock(
+        id: 'box-lot',
+        unitId: 'u-box',
+        productId: 'p1',
+        receiveCode: '',
+        sequence: 1,
+        lotNumber: 'B1',
+        costPrice: 50,
+        price: 100,
+        import: 7,
+        quantity: 7,
+        expireDate: box.stocks.single.expireDate,
+        importDate: box.stocks.single.importDate,
+      ),
+    ];
+    final built = _build(
+        _Recorder(body: jsonEncode([_stockJson(id: 's1', quantity: 9)])),
+        cached: [cached]);
+
+    // Act
+    await built.repo.updateProductStockSequence(UpdateProductStockSequenceParam(
+        productId: 'p1',
+        stocks: [ProductStockSequenceParam(stockId: 's1', sequence: 1)]));
+
+    // Assert
+    expect(cached.getQuantityByUnit('u-box'), 7);
+    expect(cached.getQuantityByUnit('u1'), 9);
+  });
+
+  test('a new unit is read afresh, with the price pos-api made for it',
+      () async {
+    final built = _build(
+        _Recorder(body: jsonEncode(_unitJson(id: 'u2', barcode: '999'))),
+        cached: [await _cachedProduct()]);
+
+    await built.repo.addProductUnit(ProductUnitParam(
+        productId: 'p1',
+        unit: 'แผง',
+        costPrice: 50,
+        size: 10,
+        barcode: '999',
+        volume: 0,
+        volumeUnit: ''));
+
+    expect(built.cache.needsRefresh, isTrue);
+  });
+
   group('failures', () {
     test('a 500 on the catalogue read raises and leaves the cache alone',
         () async {

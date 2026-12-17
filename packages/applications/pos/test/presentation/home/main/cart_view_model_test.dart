@@ -582,6 +582,25 @@ void main() {
           reason: 'the screen showed the old total before this');
     });
   });
+
+  test('two quick scans of a new product make one line of two', () async {
+    // Arrange: the second scan arrives while the first is being looked up.
+    final gate = Completer<void>();
+    final viewModel = _buildViewModel(
+      productRepo: FakeProductRepository(
+          product: _buildProduct('885'), lookupGate: gate),
+      orderRepo: FakeOrderRepository(),
+    );
+
+    // Act
+    final scans = [viewModel.addOrderItem('885'), viewModel.addOrderItem('885')];
+    gate.complete();
+    await Future.wait(scans);
+
+    // Assert
+    expect(viewModel.state.value.orderItems, hasLength(1));
+    expect(viewModel.state.value.orderItems!.single.quantity, 2);
+  });
 }
 
 Order _buildOrder() {

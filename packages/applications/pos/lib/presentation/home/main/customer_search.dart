@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 // Package imports:
 import 'package:design_system/theme/app_colors.dart';
+import 'package:design_system/widgets/error_state.dart';
 
 // Project imports:
 import 'package:pos/container.dart';
@@ -81,33 +82,46 @@ class _CustomerSearchState extends State<CustomerSearch> {
         ),
         const Divider(height: 1),
         Expanded(
-          child: ValueListenableBuilder<List<Customer>?>(
-            valueListenable: _viewModel.items,
-            builder: (context, items, _) {
-              if (items == null) {
-                return Center(
-                  child: CircularProgressIndicator(
-                    strokeWidth: 6,
-                    color: Theme.of(context).colorScheme.primary,
-                    strokeCap: StrokeCap.round,
+          child: ValueListenableBuilder<String?>(
+            valueListenable: _viewModel.error,
+            builder: (context, error, customers) => error == null
+                ? customers!
+                : ErrorState(
+                    message: error,
+                    onRetry: _viewModel.getCacheCustomers,
                   ),
-                );
-              }
-              return ListView.builder(
-                shrinkWrap: true,
-                itemBuilder: (context, i) => ListTile(
-                  title: Text(items[i].name),
-                  subtitle: Text(items[i].code),
-                  onTap: () {
-                    widget.onSelected(items[i]);
-                  },
-                ),
-                itemCount: items.length,
-              );
-            },
+            child: _buildList(),
           ),
         )
       ],
+    );
+  }
+
+  Widget _buildList() {
+    return ValueListenableBuilder<List<Customer>?>(
+      valueListenable: _viewModel.items,
+      builder: (context, items, _) {
+        if (items == null) {
+          return Center(
+            child: CircularProgressIndicator(
+              strokeWidth: 6,
+              color: Theme.of(context).colorScheme.primary,
+              strokeCap: StrokeCap.round,
+            ),
+          );
+        }
+        return ListView.builder(
+          shrinkWrap: true,
+          itemBuilder: (context, i) => ListTile(
+            title: Text(items[i].name),
+            subtitle: Text(items[i].code),
+            onTap: () {
+              widget.onSelected(items[i]);
+            },
+          ),
+          itemCount: items.length,
+        );
+      },
     );
   }
 }

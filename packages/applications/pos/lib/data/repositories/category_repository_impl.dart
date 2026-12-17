@@ -27,11 +27,11 @@ class CategoryRepositoryImpl implements CategoryRepository {
   }
 
   @override
-  Future<List<Category>> getCategories() async {
-    final response = await posService.getCategories();
-    final categories = (jsonOrThrow(response) as List).toCategoriesDomain();
-    _categories.fill(categories);
-    return categories;
+  Future<List<Category>> getCategories() {
+    return _categories.refresh(() async {
+      final response = await posService.getCategories();
+      return (jsonOrThrow(response) as List).toCategoriesDomain();
+    });
   }
 
   @override

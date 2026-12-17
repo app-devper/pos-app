@@ -106,7 +106,12 @@ class ProductsExpiredViewModel {
     await _getProductLots();
   }
 
+  /// Names the newest load: an older one's answer or failure is dropped, so
+  /// the list is always the range last picked.
+  int _loadId = 0;
+
   Future<void> _getProductLots() async {
+    final id = ++_loadId;
     _state.value = _state.value.copyWith(loading: true);
     try {
       final param = GetLotsRangeParam(
@@ -117,12 +122,14 @@ class ProductsExpiredViewModel {
       for (var item in items) {
         item.product = await productRepo.getLocalProductById(item.productId);
       }
+      if (id != _loadId) return;
       _state.value = _state.value.copyWith(
         loading: false,
         items: items,
         totalCost: _calculateTotalCost(items),
       );
     } on Exception catch (e) {
+      if (id != _loadId) return;
       _state.value = _state.value.copyWith(loading: false);
       _errors.emit(toFailure(e).getMessage());
     }

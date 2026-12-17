@@ -23,6 +23,14 @@ class FakeCustomerRepository implements CustomerRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+class _FlakyCustomers extends FakeCustomerRepository {
+  bool offline = true;
+
+  @override
+  Future<List<Customer>> getLocalCustomers() async =>
+      offline ? throw const NetworkException(message: 'offline') : _cached;
+}
+
 Customer buildCustomer(String id, String name, String phone,
     {String status = 'ACTIVE'}) {
   return Customer(
@@ -140,5 +148,32 @@ void main() {
     vm.searchCustomer('สม');
 
     expect(vm.items.value, isEmpty);
+  });
+
+  test('a first load that fails says so, and a retry clears it', () async {
+    // Arrange
+    final repo = _FlakyCustomers();
+    final vm = buildViewModel(repo);
+
+    // Act
+    await vm.getCacheCustomers();
+    final message = vm.error.value;
+    repo.offline = false;
+    await vm.getCacheCustomers();
+
+    // Assert
+    expect(message, 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่');
+    expect(vm.error.value, isNull);
+    expect(vm.items.value, hasLength(3));
+  });
+
+  test('a reload keeps the list narrowed to what was typed', () async {
+    final vm = buildViewModel(FakeCustomerRepository(customers: _cached));
+    await vm.getCacheCustomers();
+    vm.searchCustomer('Somsri');
+
+    await vm.getCacheCustomers();
+
+    expect(vm.items.value!.map((c) => c.id), ['2']);
   });
 }

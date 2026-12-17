@@ -16,7 +16,7 @@ final _firstDate = DateTime(2000);
 final _lastDate = DateTime(2101);
 
 /// A required date typed as DD/MM/YYYY or chosen with the calendar button:
-/// the field the lot form shows for its dates.
+/// the field the forms show for their dates.
 class DateFormField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
@@ -34,9 +34,13 @@ class DateFormField extends StatelessWidget {
   });
 
   Future<void> _pick(BuildContext context) async {
+    final typed = _parse(controller.text.trim());
+    final shown = typed != null &&
+        !typed.isBefore(_firstDate) &&
+        !typed.isAfter(_lastDate);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _parse(controller.text.trim()) ?? DateTime.now(),
+      initialDate: shown ? typed : DateTime.now(),
       firstDate: _firstDate,
       lastDate: _lastDate,
     );
@@ -57,7 +61,10 @@ class DateFormField extends StatelessWidget {
   static String? validate(String? value, String label) {
     final missing = FormValidators.required(value, label);
     if (missing != null) return missing;
-    return _parse(value!.trim()) == null ? 'รูปแบบวันที่ไม่ถูกต้อง' : null;
+    final date = _parse(value!.trim());
+    if (date == null) return 'รูปแบบวันที่ไม่ถูกต้อง';
+    // A Buddhist year (2570) reads as a date 543 years away.
+    return date.isAfter(_lastDate) ? 'โปรดระบุปีเป็น ค.ศ.' : null;
   }
 
   @override

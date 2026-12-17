@@ -15,6 +15,11 @@ import 'package:common/core/error/exception.dart';
 class CachedList<T> {
   List<T> _items = [];
   bool _dirty = false;
+
+  /// Counts the writes told to this list, and names how many were known when
+  /// the read that filled it began.
+  int _writes = 0;
+  int _filledAt = 0;
   final _changes = StreamController<void>.broadcast();
 
   /// Fires when what this list holds changed: a write marked it stale, or an
@@ -37,6 +42,22 @@ class CachedList<T> {
   void fill(List<T> items) {
     _items = items;
     _dirty = false;
+    _filledAt = _writes;
+  }
+
+  /// Fills the list from [read] and returns what it now holds.
+  ///
+  /// The answer of a read that a write overtook may predate that write: it is
+  /// kept, being the best there is, but stays marked stale. It never replaces
+  /// the answer of a read that began after the write.
+  Future<List<T>> refresh(Future<List<T>> Function() read) async {
+    final startedAt = _writes;
+    final items = await read();
+    if (startedAt < _filledAt) return _items;
+    _items = items;
+    _dirty = startedAt != _writes;
+    _filledAt = startedAt;
+    return _items;
   }
 
   /// Marks the cache for a refetch on the next local read. Call this from any
@@ -44,11 +65,15 @@ class CachedList<T> {
   /// would return.
   void invalidate() {
     _dirty = true;
+    _writes++;
     _changes.add(null);
   }
 
   /// Says an edit was patched into [items] in place.
-  void touch() => _changes.add(null);
+  void touch() {
+    _writes++;
+    _changes.add(null);
+  }
 
   /// Runs [write] and marks the list stale unless the server refused it.
   ///

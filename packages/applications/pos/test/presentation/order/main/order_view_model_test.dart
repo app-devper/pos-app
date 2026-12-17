@@ -436,4 +436,24 @@ void main() {
     // check that preceded it, so the page just makes both calls.
     expect(viewModel.state.value.ranges, hasLength(6));
   });
+
+  test('Store covers every bill rung up in the shop, however it was paid',
+      () async {
+    // Arrange
+    final viewModel = OrderViewModel(
+      orderRepo: FakeOrderRepository(orders: [
+        order('1', 'Cash', total: 100),
+        order('2', 'PromptPay', total: 250),
+        order('3', 'Online', total: 999),
+      ]),
+      getRoleUseCase: GetRoleUseCase(FakeLoginRepository()),
+    );
+
+    // Act
+    await viewModel.getOrderItem('Store', anyRange());
+
+    // Assert
+    expect(viewModel.state.value.orders!.map((o) => o.id), ['1', '2']);
+    expect(viewModel.state.value.total, 350);
+  });
 }
