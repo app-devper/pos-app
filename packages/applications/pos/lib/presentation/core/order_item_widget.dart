@@ -55,8 +55,13 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
   String _percentText() {
     final price = _orderItem.priceType.price;
     if (_orderItem.discount <= 0 || price <= 0) return "";
-    return formatDouble(_orderItem.discount * 100 / price);
+    return formatPrice(_orderItem.discount * 100 / price);
   }
+
+  /// The discount per unit, without thousands separators: the field takes
+  /// digits and a point only, and would cut "1,250.00" at its comma.
+  String _amountText() =>
+      _orderItem.discount > 0 ? formatPrice(_orderItem.discount) : "";
 
   @override
   void initState() {
@@ -65,7 +70,7 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
         TextEditingController(text: _orderItem.quantity.toString());
     _discountPercentController = TextEditingController(text: _percentText());
     _discountAmountController = TextEditingController(
-      text: _orderItem.discount > 0 ? formatDouble(_orderItem.discount) : "",
+      text: _amountText(),
     );
     super.initState();
   }
@@ -197,6 +202,7 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
                 }
                 setState(() {
                   _orderItem.overridePriceType(price.customerType);
+                  _discountPercentController.text = _percentText();
                 });
               },
             ),
@@ -211,9 +217,7 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
             onChanged: (value) {
               setState(() {
                 _orderItem.updateDiscountByPercent(getValue(value));
-                _discountAmountController.text = _orderItem.discount > 0
-                    ? formatDouble(_orderItem.discount)
-                    : "";
+                _discountAmountController.text = _amountText();
               });
             },
           ),

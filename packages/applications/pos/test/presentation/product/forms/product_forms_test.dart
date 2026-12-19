@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:pos/domain/model/product/request_drug_info.dart';
 import 'package:common/localizations/localizations_delegate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -146,6 +147,24 @@ void main() {
 
       expect(find.text('กรุณากรอกชื่อสินค้า'), findsOneWidget);
       expect(products.updated, isEmpty);
+    });
+
+    testWidgets('saving keeps what the form does not show', (tester) async {
+      // Arrange: pos-api overwrites the English name and the drug info whole.
+      final held = nav.paracetamol()
+        ..nameEn = 'Paracetamol 500'
+        ..drugInfo = RequestDrugInfo(drugInteractions: ['warfarin']);
+      products = RecordingProducts(product: held);
+      await pumpEdit(tester);
+
+      // Act
+      await enter(tester, 'ชื่อสินค้า', 'พาราเซตามอล');
+      await tapAction(tester, 'ยืนยัน');
+
+      // Assert
+      final sent = products.updated.single;
+      expect(sent.nameEn, 'Paracetamol 500');
+      expect(sent.drugInfo?.drugInteractions, ['warfarin']);
     });
 
     testWidgets('a name is trimmed before it is sent', (tester) async {

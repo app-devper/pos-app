@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:common/config/app_config.dart';
@@ -357,6 +358,36 @@ void main() {
     });
   });
 
+  test('a keep-alive answered after signing out does not bring the session back',
+      () async {
+    // Arrange
+    tokenStorage.token = 'tok.old';
+    final answer = Completer<http.Response>();
+    final client = CustomClient(
+        inner: MockClient((request) async =>
+            request.url.path.endsWith('/keep-alive')
+                ? await answer.future
+                : http.Response('{}', 200)));
+    final repo = LoginRepositoryImpl(
+      service: UmService(networkConfig: FakeNetworkConfig(), client: client),
+      tokenStorage: tokenStorage,
+      appSession: appSession,
+      keepAliveScheduler: scheduler,
+    );
+
+    // Act
+    final refreshing = repo.keepAlive();
+    await pumpEventQueue();
+    await repo.logoutUser();
+    answer.complete(http.Response('{"accessToken":"tok.new"}', 200));
+    await refreshing;
+
+    // Assert
+    expect(tokenStorage.token, isEmpty);
+    expect(appSession.getAccessToken(), isEmpty);
+    expect(scheduler.isStarted, isFalse);
+  });
+
   group('logoutUser', () {
     test('clears local session even when the network call fails', () async {
       tokenStorage.token = 'tok.abc';
@@ -501,4 +532,31 @@ void main() {
     });
   });
 
+  test('a keep-alive answered during the logout request does not keep ticking',
+      () async {
+    // Arrange
+    tokenStorage.token = 'tok.old';
+    final loggedOut = Completer<http.Response>();
+    final client = CustomClient(
+        inner: MockClient((request) async =>
+            request.url.path.endsWith('/keep-alive')
+                ? http.Response('{"accessToken":"tok.new"}', 200)
+                : await loggedOut.future));
+    final repo = LoginRepositoryImpl(
+      service: UmService(networkConfig: FakeNetworkConfig(), client: client),
+      tokenStorage: tokenStorage,
+      appSession: appSession,
+      keepAliveScheduler: scheduler,
+    );
+
+    // Act
+    final leaving = repo.logoutUser();
+    await repo.keepAlive();
+    loggedOut.complete(http.Response('{}', 200));
+    await leaving;
+
+    // Assert
+    expect(tokenStorage.token, isEmpty);
+    expect(scheduler.isStarted, isFalse);
+  });
 }

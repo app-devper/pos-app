@@ -260,6 +260,34 @@ void main() {
       expect(products.updatedStocks.single.costPrice, 0);
     });
 
+    for (final (text, why) in [
+      ('31/02/2030', 'รูปแบบวันที่ไม่ถูกต้อง'),
+      ('31/01/2573', 'โปรดระบุปีเป็น ค.ศ.'),
+    ]) {
+      testWidgets('an expiry of $text is refused at the field', (tester) async {
+        await pumpOpener(tester, openLot);
+        await fillLot(tester);
+        await enter(tester, 'วันหมดอายุ', text);
+
+        await tapAction(tester);
+
+        expect(find.text(why), findsOneWidget);
+        expect(products.addedStocks, isEmpty);
+      });
+    }
+
+    testWidgets('the calendar opens on a date it cannot show', (tester) async {
+      await pumpOpener(tester, openLot);
+      await enter(tester, 'วันหมดอายุ', '31/01/2573');
+
+      await tester.tap(find.descendant(
+          of: field('วันหมดอายุ'), matching: find.byIcon(Icons.calendar_today)));
+      await settle(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+    });
+
     testWidgets('a negative price is refused at the field', (tester) async {
       await pumpOpener(tester, openLot);
       await fillLot(tester);

@@ -45,11 +45,11 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Future<List<Product>> getProducts() async {
-    final response = await posService.getProducts();
-    final result = (jsonOrThrow(response) as List).toProductsDomain();
-    cache.fill(result);
-    return cache.items;
+  Future<List<Product>> getProducts() {
+    return cache.refresh(() async {
+      final response = await posService.getProducts();
+      return (jsonOrThrow(response) as List).toProductsDomain();
+    });
   }
 
   @override
@@ -247,13 +247,10 @@ class ProductRepositoryImpl implements ProductRepository {
         await posService.addProductUnit(param.toProductUnitRequest());
     final unit =
         (jsonOrThrow(response) as Map<String, dynamic>).toProductUnitDomain();
-    for (var element in cache.items) {
-      if (element.id == unit.productId) {
-        element.units.add(unit);
-        break;
-      }
-    }
-    cache.touch();
+    // pos-api creates the Unit's Price beside it and answers with the Unit
+    // only. A Unit held without a Price would sell at nothing, so the
+    // catalogue is read afresh instead of adding it here.
+    cache.invalidate();
     return unit;
   }
 
@@ -390,9 +387,16 @@ class ProductRepositoryImpl implements ProductRepository {
     final response = await posService.updateProductStockSequence(
         param.toUpdateProductStockSequenceRequest());
     final stocks = (jsonOrThrow(response) as List).toProductStocksDomain();
+    // pos-api answers with the Stocks it was sent only: the other Units'
+    // Stocks, and any received since the dialog opened, are kept.
+    final answered = {for (final stock in stocks) stock.id};
     for (var element in cache.items) {
       if (element.id == param.productId) {
-        element.stocks = stocks;
+        element.stocks = [
+          for (final stock in element.stocks)
+            if (!answered.contains(stock.id)) stock,
+          ...stocks,
+        ];
         break;
       }
     }

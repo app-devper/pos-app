@@ -1,3 +1,6 @@
+// Dart imports:
+import 'dart:convert';
+
 // Flutter imports:
 import 'package:flutter/foundation.dart';
 
@@ -34,6 +37,25 @@ class ExportCsv {
     return rows;
   }
 
+  /// The file [csv] is saved as: UTF-8 behind a byte order mark, without
+  /// which Excel shows Thai as garbage.
+  static List<int> fileBytes(String csv) => [..._utf8Mark, ...utf8.encode(csv)];
+
+  static const _utf8Mark = [0xEF, 0xBB, 0xBF];
+
+  /// Saves [csv] from the browser as a file. It used to be the text of a
+  /// `data:` address, which loses its line breaks and ends at the first `#`.
+  static void _download(String filename, String csv) {
+    if (!kIsWeb) {
+      return;
+    }
+    final blob = html.Blob([Uint8List.fromList(fileBytes(csv))], 'text/csv');
+    final url = html.Url.createObjectUrlFromBlob(blob);
+    html.AnchorElement(href: url)
+      ..setAttribute("download", filename)
+      ..click();
+  }
+
   static Future<void> downloadOrderItems(
       Product product, List<OrderItemDetail> data) async {
     final rows = orderItemRows(data);
@@ -42,12 +64,7 @@ class ExportCsv {
     var date = format.format(DateTime.now().toLocal());
     String filename = "${product.name.trim()}-$date.csv";
 
-    if (!kIsWeb) {
-      return;
-    }
-    html.AnchorElement(href: "data:text/plain;charset=utf-8,$csv")
-      ..setAttribute("download", filename)
-      ..click();
+    _download(filename, csv);
   }
 
   static Future<void> downloadProducts(List<Product> data) async {
@@ -71,7 +88,7 @@ class ExportCsv {
         List<dynamic> row = [];
         row.add(index + 1);
         row.add(data[i].id);
-        row.add(data[i].name.replaceAll("#", " "));
+        row.add(data[i].name);
         row.add(data[i].getDefaultPriceUnit(data[i].units[j].id).price);
         row.add(data[i].units[j].unit);
         row.add(data[i].units[j].size);
@@ -90,11 +107,6 @@ class ExportCsv {
     var date = format.format(DateTime.now().toLocal());
     String filename = "products-$date.csv";
 
-    if (!kIsWeb) {
-      return;
-    }
-    html.AnchorElement(href: "data:text/plain;charset=utf-8,$csv")
-      ..setAttribute("download", filename)
-      ..click();
+    _download(filename, csv);
   }
 }

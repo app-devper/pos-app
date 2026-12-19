@@ -166,9 +166,9 @@ class OrderViewModel {
 
   List<OrderSummary> _filterOrders(String type, List<OrderSummary> data) {
     if (type == "Store") {
-      return data.where((item) {
-        return item.type == "Cash" || item.type.isEmpty;
-      }).toList();
+      // The type of a shop bill is how it was paid (Cash, PromptPay, …), so
+      // the shop is named by what it is not.
+      return data.where((item) => item.type != "Online").toList();
     } else if (type == "Online") {
       return data.where((item) {
         return item.type == "Online";

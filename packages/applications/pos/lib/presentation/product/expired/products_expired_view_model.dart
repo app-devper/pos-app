@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 
 // Package imports:
 import 'package:common/core/error/failure.dart';
-import 'package:common/core/state/one_shot.dart';
 import 'package:common/core/state/view_state.dart';
 
 // Project imports:
@@ -22,13 +21,7 @@ class ProductsExpiredViewModel {
 
   final _state = ViewState<ProductsExpiredState>(const ProductsExpiredState());
 
-  /// Shown as a snackbar and then gone. It never belonged in state: a message
-  /// the view had to remember to clear is one it can forget to clear.
-  final _errors = OneShot<String>();
-
   ValueListenable<ProductsExpiredState> get state => _state;
-
-  Stream<String> get errors => _errors.stream;
 
   late DateTime _startDate;
   late DateTime _endDate;
@@ -106,7 +99,15 @@ class ProductsExpiredViewModel {
     await _getProductLots();
   }
 
+  /// Loads the range picked last once more.
+  Future<void> retry() => _getProductLots();
+
+  /// Names the newest load: an older one's answer or failure is dropped, so
+  /// the list is always the range last picked.
+  int _loadId = 0;
+
   Future<void> _getProductLots() async {
+    final id = ++_loadId;
     _state.value = _state.value.copyWith(loading: true);
     try {
       final param = GetLotsRangeParam(
@@ -117,14 +118,21 @@ class ProductsExpiredViewModel {
       for (var item in items) {
         item.product = await productRepo.getLocalProductById(item.productId);
       }
+      if (id != _loadId) return;
       _state.value = _state.value.copyWith(
         loading: false,
         items: items,
         totalCost: _calculateTotalCost(items),
       );
     } on Exception catch (e) {
-      _state.value = _state.value.copyWith(loading: false);
-      _errors.emit(toFailure(e).getMessage());
+      if (id != _loadId) return;
+      // The lots on screen belong to the range picked before this one.
+      _state.value = _state.value.copyWith(
+        loading: false,
+        items: const [],
+        totalCost: 0,
+        error: toFailure(e).getMessage(),
+      );
     }
   }
 
@@ -138,6 +146,5 @@ class ProductsExpiredViewModel {
 
   void dispose() {
     _state.dispose();
-    _errors.dispose();
   }
 }

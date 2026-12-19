@@ -305,7 +305,18 @@ void main() {
           barcode: '999',
           volume: 0,
           volumeUnit: ''));
-      expect(cached.units, hasLength(2));
+      expect(built.cache.needsRefresh, isTrue);
+      expect(cached.units.map((u) => u.id), ['u1'],
+          reason: 'without its price the Unit would sell at nothing');
+      cached.units.add(ProductUnit(
+          id: 'u2',
+          productId: 'p1',
+          unit: 'แผง',
+          costPrice: 50,
+          size: 10,
+          barcode: '999',
+          volume: 0,
+          volumeUnit: ''));
 
       built = _build(
           _Recorder(body: jsonEncode(_unitJson(id: 'u2', barcode: '111'))),
@@ -355,7 +366,10 @@ void main() {
       expect(cached.stocks.map((s) => s.id), ['s2', 's3']);
     });
 
-    test('updateProductStockSequence replaces the cached lots', () async {
+    test('updateProductStockSequence keeps a lot received since, unsent',
+        () async {
+      // Arrange: s1 was received after the dialog opened, so the answer
+      // holds s9 only.
       final cached = await _cachedProduct();
       final built = _build(_Recorder(body: jsonEncode([_stockJson(id: 's9')])),
           cached: [cached]);
@@ -363,7 +377,7 @@ void main() {
       await built.repo.updateProductStockSequence(
           UpdateProductStockSequenceParam(productId: 'p1', stocks: const []));
 
-      expect(cached.stocks.single.id, 's9');
+      expect(cached.stocks.map((stock) => stock.id), ['s1', 's9']);
     });
 
     test('a write for a product nobody cached is a no-op, not a crash',
@@ -383,6 +397,60 @@ void main() {
       expect(other.prices, hasLength(1),
           reason: 'the loop matches on the id in the response, which is p1');
     });
+  });
+
+  test('reordering one unit\'s lots keeps the lots of the other units',
+      () async {
+    // Arrange: pos-api answers with the lots it was sent, not all of them.
+    final cached = await _cachedProduct();
+    final box = await _cachedProduct();
+    cached.stocks = [
+      cached.stocks.single,
+      ProductStock(
+        id: 'box-lot',
+        unitId: 'u-box',
+        productId: 'p1',
+        receiveCode: '',
+        sequence: 1,
+        lotNumber: 'B1',
+        costPrice: 50,
+        price: 100,
+        import: 7,
+        quantity: 7,
+        expireDate: box.stocks.single.expireDate,
+        importDate: box.stocks.single.importDate,
+      ),
+    ];
+    final built = _build(
+        _Recorder(body: jsonEncode([_stockJson(id: 's1', quantity: 9)])),
+        cached: [cached]);
+
+    // Act
+    await built.repo.updateProductStockSequence(UpdateProductStockSequenceParam(
+        productId: 'p1',
+        stocks: [ProductStockSequenceParam(stockId: 's1', sequence: 1)]));
+
+    // Assert
+    expect(cached.getQuantityByUnit('u-box'), 7);
+    expect(cached.getQuantityByUnit('u1'), 9);
+  });
+
+  test('a new unit is read afresh, with the price pos-api made for it',
+      () async {
+    final built = _build(
+        _Recorder(body: jsonEncode(_unitJson(id: 'u2', barcode: '999'))),
+        cached: [await _cachedProduct()]);
+
+    await built.repo.addProductUnit(ProductUnitParam(
+        productId: 'p1',
+        unit: 'แผง',
+        costPrice: 50,
+        size: 10,
+        barcode: '999',
+        volume: 0,
+        volumeUnit: ''));
+
+    expect(built.cache.needsRefresh, isTrue);
   });
 
   group('failures', () {
