@@ -78,6 +78,8 @@ but some change what a sighted user sees:
 | 17 | the receipt's supplier picker overflowed | `f5009a4` | `stock_in_test.dart` "the receipt page shows the chosen supplier without overflow"; `receive_supplier_picker_test.dart` |
 | 18 | the quantity dialog overflowed | `b349fbf`, `cfffa29` | `selling_test.dart` "the quantity and payment dialogs fit their text"; `quantity_dialog_layout_test.dart`; the layout sweep |
 | 19 | the payment dialog overflowed | `849382e`, `e4fcf33` | the same E2E test; `payment_dialog_layout_test.dart` |
+| 20 | in a debug build the HTTP log printed every header (`Authorization` included) and whole bodies: sign-in passwords, tokens (now only method, address, status and body size; the logger is not installed in release builds) | (this branch) | common `http_logging_interceptor_test.dart` "a sign-in is logged without its token or password" |
+| 21 | the first screen was built twice at start (two splash pages, then two sign-in pages) | `c933544` (`RouterApp.generateInitialRoutes` builds the one starting route) | `navigation_back_test.dart` (reloads through `generateInitialRoutes`) |
 | 23 | controls with no accessible name | `50f7ad4`, `f14f3f9`, `890ebca`, `e0122d3`, `75bd0f1` | `accessibility_walk_test.dart` (every tappable named, in Thai, its own node offering the tap, no two alike; a product in two units; the จัดการ screens, the product detail's tabs) |
 | 24 | on the web, text beside a control did not reach assistive technology | `b54e876`, `47a1617`, `64af908`, `d62d423`, `fd801a7`, `05adb1f`, `48c70e2`, `8e9b079`, `2df848a`, `4ce1969` | `text_beside_controls_semantics_test.dart`, `bill_summary_test.dart`, `readable_tab_test.dart`, `readable_option_test.dart`, `stock_direction_toggle_test.dart`, design_system `title_semantics_test.dart`, `dropdown_input_semantics_test.dart`; every Maestro flow on the web |
 | 25 | choosing a customer or a receipt's product meant scrolling everything | `b4a912e`, `3bb640d`, `8768f5f` | `customer_test.dart`; Maestro `customer`, `receive_stock`, `stock_count` |
@@ -128,8 +130,6 @@ bills on purpose (marked, not counted), so it does not ask `excludeCancelled`.
 
 | # | What | Where | Pinned by |
 |---|---|---|---|
-| 20 | **Security.** In any debug build the HTTP logger prints every request header (`Authorization` included) and full bodies: sign-in passwords, access tokens. Deserves its own change soon | `libraries/common/lib/core/network/http_logging_interceptor.dart:15-38`; `features/um/lib/container.dart:52`; `main.dart:16` | — (cannot be asserted without printing secrets) |
-| 21 | The first screen is built twice at start (two splash pages, then two sign-in pages) | `presentation/app.dart:62`, `presentation/router.dart:130-132` | — |
 | — | The range and price dropdowns (bills date range, expired products' range, the cart line's price) still use plain menu items: their options are not text on the web | `order_page.dart`, `products_expired_page.dart`, `core/order_item_widget.dart` | — (`readableOption` would fix them; no flow opens them) |
 
 ### Questions for the owner, and screens with no way in
