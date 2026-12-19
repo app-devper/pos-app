@@ -1,4 +1,5 @@
 // Dart imports:
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -9,11 +10,18 @@ import 'package:http/http.dart';
 import 'interceptor.dart';
 
 class CustomClient implements Client {
+  /// How long a call may wait for its response to start, and then for the
+  /// rest of its body. A till on a dead network must fail and say so, not
+  /// spin; a sale retried after a timeout is recognised by its saleId.
+  static const defaultTimeout = Duration(seconds: 30);
+
   final List<Interceptor> _interceptors = [];
+  final Duration timeout;
   late Client _inner;
 
   CustomClient({
     Client? inner,
+    this.timeout = defaultTimeout,
   }) {
     _inner = inner ?? Client();
   }
@@ -102,10 +110,13 @@ class CustomClient implements Client {
     return await _interceptResponse(response as Response);
   }
 
+  /// Sends [request], giving up after [timeout] for the response to start and
+  /// again for a whole body to arrive. A streamed response is the caller's to
+  /// read, so only its start is timed here.
   Future<BaseResponse> _attemptRequest(BaseRequest request, {bool isStream = false}) async {
-    final stream = await _inner.send(request);
-    final response = isStream ? stream : await Response.fromStream(stream);
-    return response;
+    final stream = await _inner.send(request).timeout(timeout);
+    if (isStream) return stream;
+    return Response.fromStream(stream).timeout(timeout);
   }
 
   /// Throws an error if [response] is not successful.

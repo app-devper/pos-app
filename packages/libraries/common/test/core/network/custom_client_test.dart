@@ -102,4 +102,41 @@ void main() {
           reason: 'draining a stream to inspect it would defeat streaming');
     });
   });
+
+  group('timeout', () {
+    test('a server that never answers fails the call instead of hanging',
+        () async {
+      final never = Completer<http.Response>();
+      final client = CustomClient(
+        inner: MockClient((request) => never.future),
+        timeout: const Duration(milliseconds: 50),
+      );
+
+      await expectLater(
+        client.post(Uri.parse('http://api.test/orders'), body: '{}'),
+        throwsA(isA<TimeoutException>()),
+      );
+    });
+
+    test('a body that stops arriving fails the call too', () async {
+      final body = StreamController<List<int>>();
+      final client = CustomClient(
+        inner: MockClient.streaming(
+          (request, _) async => http.StreamedResponse(body.stream, 200),
+        ),
+        timeout: const Duration(milliseconds: 50),
+      );
+      body.add('{"part'.codeUnits);
+
+      await expectLater(
+        client.get(Uri.parse('http://api.test/products')),
+        throwsA(isA<TimeoutException>()),
+      );
+      await body.close();
+    });
+
+    test('every client has a timeout by default', () {
+      expect(CustomClient().timeout, CustomClient.defaultTimeout);
+    });
+  });
 }
