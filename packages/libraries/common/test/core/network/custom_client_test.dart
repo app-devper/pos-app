@@ -104,39 +104,97 @@ void main() {
   });
 
   group('timeout', () {
-    test('a server that never answers fails the call instead of hanging',
-        () async {
-      final never = Completer<http.Response>();
-      final client = CustomClient(
-        inner: MockClient((request) => never.future),
-        timeout: const Duration(milliseconds: 50),
+    CustomClient client(MockClient inner) {
+      final c = CustomClient(
+        inner: inner,
+        readTimeout: const Duration(milliseconds: 50),
+        writeTimeout: const Duration(milliseconds: 400),
+        uploadTimeout: const Duration(milliseconds: 400),
       );
+      addTearDown(c.close);
+      return c;
+    }
+
+    Future<http.Response> after(Duration delay) =>
+        Future.delayed(delay, () => http.Response('{}', 200));
+
+    test('a read that never answers fails instead of hanging', () async {
+      final never = Completer<http.Response>();
+      final c = client(MockClient((request) => never.future));
 
       await expectLater(
-        client.post(Uri.parse('http://api.test/orders'), body: '{}'),
+        c.get(Uri.parse('http://api.test/products')),
         throwsA(isA<TimeoutException>()),
       );
     });
 
-    test('a body that stops arriving fails the call too', () async {
-      final body = StreamController<List<int>>();
-      final client = CustomClient(
-        inner: MockClient.streaming(
-          (request, _) async => http.StreamedResponse(body.stream, 200),
-        ),
-        timeout: const Duration(milliseconds: 50),
+    test('a write is given longer than a read before it gives up', () async {
+      final c = client(
+          MockClient((request) => after(const Duration(milliseconds: 150))));
+
+      final response =
+          await c.post(Uri.parse('http://api.test/orders'), body: '{}');
+
+      expect(response.statusCode, 200);
+    });
+
+    test('a write that never answers still fails in the end', () async {
+      final never = Completer<http.Response>();
+      final c = client(MockClient((request) => never.future));
+
+      await expectLater(
+        c.post(Uri.parse('http://api.test/orders'), body: '{}'),
+        throwsA(isA<TimeoutException>()),
       );
+    });
+
+    test('an upload is given longer than a read before it gives up', () async {
+      final c = client(
+          MockClient((request) => after(const Duration(milliseconds: 150))));
+      final upload =
+          http.MultipartRequest('POST', Uri.parse('http://api.test/import'))
+            ..files.add(http.MultipartFile.fromString('file', 'a,b'));
+
+      final response = await c.sendUnary(upload);
+
+      expect(response.statusCode, 200);
+    });
+
+    test('a body that keeps arriving slowly is read to the end', () async {
+      final c = client(MockClient.streaming((request, _) async {
+        final chunks = Stream.periodic(
+          const Duration(milliseconds: 30),
+          (i) => '$i'.codeUnits,
+        ).take(8);
+        return http.StreamedResponse(chunks, 200);
+      }));
+
+      final response = await c.get(Uri.parse('http://api.test/history'));
+
+      expect(response.body, '01234567');
+    });
+
+    test('a body that stops arriving fails the call', () async {
+      final body = StreamController<List<int>>();
+      addTearDown(body.close);
+      final c = client(MockClient.streaming(
+        (request, _) async => http.StreamedResponse(body.stream, 200),
+      ));
       body.add('{"part'.codeUnits);
 
       await expectLater(
-        client.get(Uri.parse('http://api.test/products')),
+        c.get(Uri.parse('http://api.test/products')),
         throwsA(isA<TimeoutException>()),
       );
-      await body.close();
     });
 
-    test('every client has a timeout by default', () {
-      expect(CustomClient().timeout, CustomClient.defaultTimeout);
+    test('every client has timeouts by default', () {
+      final c = CustomClient();
+      addTearDown(c.close);
+
+      expect(c.readTimeout, CustomClient.defaultReadTimeout);
+      expect(c.writeTimeout, CustomClient.defaultWriteTimeout);
+      expect(c.uploadTimeout, CustomClient.defaultUploadTimeout);
     });
   });
 }

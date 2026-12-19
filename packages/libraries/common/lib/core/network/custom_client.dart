@@ -10,18 +10,27 @@ import 'package:http/http.dart';
 import 'interceptor.dart';
 
 class CustomClient implements Client {
-  /// How long a call may wait for its response to start, and then for the
-  /// rest of its body. A till on a dead network must fail and say so, not
-  /// spin; a sale retried after a timeout is recognised by its saleId.
-  static const defaultTimeout = Duration(seconds: 30);
+  /// A till on a dead network must fail and say so, not spin. How long a
+  /// call waits for its response to start depends on what it is: a read is
+  /// cheap to retry; a write may still be committing (retrying it can record
+  /// it twice), so it gets longer; an upload's wait includes sending the file.
+  /// Once a response starts, its body may pause for at most [readTimeout] at
+  /// a time, however long the whole body takes.
+  static const defaultReadTimeout = Duration(seconds: 30);
+  static const defaultWriteTimeout = Duration(minutes: 2);
+  static const defaultUploadTimeout = Duration(minutes: 5);
 
   final List<Interceptor> _interceptors = [];
-  final Duration timeout;
+  final Duration readTimeout;
+  final Duration writeTimeout;
+  final Duration uploadTimeout;
   late Client _inner;
 
   CustomClient({
     Client? inner,
-    this.timeout = defaultTimeout,
+    this.readTimeout = defaultReadTimeout,
+    this.writeTimeout = defaultWriteTimeout,
+    this.uploadTimeout = defaultUploadTimeout,
   }) {
     _inner = inner ?? Client();
   }
@@ -110,14 +119,31 @@ class CustomClient implements Client {
     return await _interceptResponse(response as Response);
   }
 
-  /// Sends [request], giving up after [timeout] for the response to start and
-  /// again for a whole body to arrive. A streamed response is the caller's to
-  /// read, so only its start is timed here.
+  /// Sends [request], giving up when its response does not start in time or
+  /// its body pauses for longer than [readTimeout]. A timed-out body stops
+  /// being read. A streamed response is the caller's to read, so only its
+  /// start is timed here.
   Future<BaseResponse> _attemptRequest(BaseRequest request, {bool isStream = false}) async {
-    final stream = await _inner.send(request).timeout(timeout);
-    if (isStream) return stream;
-    return Response.fromStream(stream).timeout(timeout);
+    final streamed = await _inner.send(request).timeout(_startTimeout(request));
+    if (isStream) return streamed;
+    final bytes = await ByteStream(streamed.stream.timeout(readTimeout)).toBytes();
+    return Response.bytes(
+      bytes,
+      streamed.statusCode,
+      request: streamed.request,
+      headers: streamed.headers,
+      isRedirect: streamed.isRedirect,
+      persistentConnection: streamed.persistentConnection,
+      reasonPhrase: streamed.reasonPhrase,
+    );
   }
+
+  Duration _startTimeout(BaseRequest request) {
+    if (request is MultipartRequest) return uploadTimeout;
+    return _reads.contains(request.method) ? readTimeout : writeTimeout;
+  }
+
+  static const _reads = {'GET', 'HEAD'};
 
   /// Throws an error if [response] is not successful.
   void _checkResponseSuccess(Uri url, Response response) {
