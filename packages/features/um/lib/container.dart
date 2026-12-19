@@ -50,7 +50,7 @@ Future<void> initCore(AppConfig config) async {
       () => AppNetworkConfig(appSession: sl()));
 
   final client = CustomClient();
-  client.addInterceptor(HttpLoggingInterceptor());
+  if (kDebugMode) client.addInterceptor(HttpLoggingInterceptor());
   sl.registerLazySingleton<CustomClient>(() => client);
 
   sl.registerLazySingleton<TokenStorage>(
