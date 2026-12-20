@@ -4,29 +4,13 @@
 
 // Flutter imports:
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 
 // Package imports:
 import 'package:flutter_test/flutter_test.dart';
 
 // Project imports:
 import 'package:pos/presentation/core/readable_option.dart';
-
-/// The open menu's semantics node whose label is exactly [label], if any.
-SemanticsNode? _nodeLabelled(WidgetTester tester, String label) {
-  SemanticsNode? found;
-  bool visit(SemanticsNode node) {
-    if (node.label == label &&
-        node.getSemanticsData().role != SemanticsRole.menuItem) {
-      found = node;
-    }
-    node.visitChildren(visit);
-    return true;
-  }
-
-  visit(tester.getSemantics(find.byType(MaterialApp)));
-  return found;
-}
+import '../../support/readable_options.dart';
 
 void main() {
   testWidgets('each option of an open dropdown has a text node of its own',
@@ -52,10 +36,8 @@ void main() {
 
     // Assert
     for (final name in ['แสดงหน้าร้าน', 'ไม่แสดงหน้าร้าน']) {
-      final option = _nodeLabelled(tester, name);
-      expect(option, isNotNull, reason: 'no node reads "$name" alone');
-      expect(option!.childrenCount, 0);
-      expect(option.parent?.getSemanticsData().role, SemanticsRole.menuItem);
+      expect(hasReadableOption(tester, name), isTrue,
+          reason: 'no node reads "$name" alone');
     }
     semantics.dispose();
   });

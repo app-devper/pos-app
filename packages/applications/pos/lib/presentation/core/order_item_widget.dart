@@ -13,6 +13,7 @@ import 'package:common/core/ext/number_ext.dart';
 // Project imports:
 import 'package:pos/domain/model/order/order_item.dart';
 import 'package:pos/domain/model/product/product.dart';
+import 'package:pos/presentation/core/readable_option.dart';
 import 'package:design_system/widgets/dialogs.dart';
 import 'package:design_system/widgets/title_bar.dart';
 
@@ -82,6 +83,10 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
     _discountAmountController.dispose();
     super.dispose();
   }
+
+  /// A price as its dropdown names it: the amount, then whom it is for.
+  static String _priceLabel(ProductPrice price) =>
+      "฿${formatDouble(price.price)} ${price.getCustomerTypePrice()}";
 
   @override
   Widget build(BuildContext context) {
@@ -187,15 +192,14 @@ class _OrderItemWidgetState extends State<OrderItemWidget> {
                       price.customerType == _orderItem.priceType.type)
                   .firstOrNull,
               decoration: appFieldDecoration(context, dense: true),
-              items: _orderItem.product.prices
-                  .map((price) => DropdownMenuItem<ProductPrice>(
-                        value: price,
-                        child: Text(
-                          "฿${formatDouble(price.price)} ${price.getCustomerTypePrice()}",
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ))
-                  .toList(),
+              selectedItemBuilder: (_) => chosenLabels(
+                  _orderItem.product.prices.map(_priceLabel),
+                  overflow: TextOverflow.ellipsis),
+              items: [
+                for (final price in _orderItem.product.prices)
+                  readableOption(price, _priceLabel(price),
+                      overflow: TextOverflow.ellipsis),
+              ],
               onChanged: (price) {
                 if (price == null) {
                   return;
