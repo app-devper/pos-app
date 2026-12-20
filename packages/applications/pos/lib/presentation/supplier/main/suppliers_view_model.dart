@@ -9,6 +9,7 @@ import 'package:common/core/state/view_state.dart';
 // Project imports:
 import 'package:pos/presentation/supplier/main/suppliers_state.dart';
 
+import 'package:pos/domain/model/supplier/supplier.dart';
 import 'package:pos/domain/repositories/supplier_repository.dart';
 
 class SuppliersViewModel {
@@ -34,7 +35,9 @@ class SuppliersViewModel {
     _state.value = _state.value.copyWith(loading: true, clearError: true);
     try {
       final items = await supplierRepo.getSuppliers();
-      _state.value = _state.value.copyWith(loading: false, items: items);
+      // pos-api's delete only marks a supplier INACTIVE and still lists it.
+      _state.value = _state.value
+          .copyWith(loading: false, items: pickableSuppliers(items));
     } on Exception catch (e) {
       _failLoad(toFailure(e).getMessage());
     }

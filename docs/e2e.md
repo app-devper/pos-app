@@ -117,9 +117,9 @@ listed under "Features no automated test drives yet" in
 | จัดการ | Goods Receipt: delete a line | — | — | not automated yet |
 | จัดการ | นับสต็อก: list, new count, detail naming the product | `stock_count_test.dart` | `stock_count` | |
 | จัดการ | นับสต็อก: an empty count refused | `stock_count_test.dart` | — | |
-| No way in | categories (`/categories`, add, edit) | — | — | cannot be automated: no button leads there (below); widget: the walk |
-| No way in | suppliers list and edit (`/suppliers`, `/supplier-edit`) | — | — | cannot be automated: no way in; widget: the walk |
-| No way in | expired products and lot edit (`/product-expired`, `/product-lot-edit`) | — | — | cannot be automated: no way in |
+| จัดการ | ประเภทสินค้า: add (with ต้องระบุลูกค้าเมื่อขาย), list, rename, delete | `manage_lists_test.dart` (local only) | — | |
+| จัดการ | ร้านขายสินค้า: add, list, change, delete | `manage_lists_test.dart` (local only) | — | |
+| จัดการ | สินค้าหมดอายุ and lot edit (`/product-expired`, `/product-lot-edit`) | — | — | not automated yet; widget: `products_expired_page_test.dart` |
 
 Every screen and dialog in the widget tests' shared set
 (`test/support/main_screens.dart`, `test/support/manage_screens.dart` and
@@ -231,6 +231,13 @@ To start from an empty database, stop the stack and delete that directory.
 `config/e2e-local.json` is in the app's `config/` asset directory, so it
 ships in every release bundle. It holds only loopback URLs, so this is
 harmless; `pubspec.yaml` is left as it is.
+
+### Writing a test: no list patterns on an awaited value
+
+With the suite's `--dart-define`s, Flutter 3.38.7's compiler hung for good
+(12 minutes, then "loading … [E]") on `final [x] = await f();` in a test
+body, while the same file loaded in a second without the defines. Write
+`final x = (await f()).single;` instead.
 
 ## 4. Running against the hosted API
 

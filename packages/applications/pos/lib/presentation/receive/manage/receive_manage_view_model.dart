@@ -12,6 +12,7 @@ import 'package:pos/domain/model/receive/receive.dart';
 import 'package:pos/domain/model/receive/receive_item.dart';
 import 'package:pos/presentation/receive/manage/receive_manage_state.dart';
 
+import 'package:pos/domain/model/supplier/supplier.dart';
 import 'package:pos/domain/repositories/supplier_repository.dart';
 
 import 'package:pos/domain/repositories/receive_repository.dart';
@@ -64,10 +65,11 @@ class ReceiveManageViewModel {
       if (receiveId != null) {
         receive = await receiveRepo.getReceiveById(receiveId);
       }
+      _storedSupplierId = receive?.supplierId;
       _state.value = _state.value.copyWith(
         loading: false,
         receive: receive,
-        receiveSuppliers: suppliers,
+        receiveSuppliers: _pickable(suppliers),
       );
       if (receive != null) {
         _loaded.emit(receive);
@@ -165,11 +167,20 @@ class ReceiveManageViewModel {
   Future<void> getSuppliers() async {
     try {
       final suppliers = await supplierRepo.getSuppliers();
-      _state.value = _state.value.copyWith(receiveSuppliers: suppliers);
+      _state.value =
+          _state.value.copyWith(receiveSuppliers: _pickable(suppliers));
     } on Exception catch (e) {
       _errors.emit(toFailure(e).getMessage());
     }
   }
+
+  /// The supplier the loaded receipt is stored with; null for a new one.
+  String? _storedSupplierId;
+
+  /// Deleted suppliers are not offered (pos-api only marks them INACTIVE);
+  /// the receipt's stored one is, so picking another first cannot lose it.
+  List<Supplier> _pickable(List<Supplier> suppliers) =>
+      pickableSuppliers(suppliers, keepId: _storedSupplierId);
 
   void _fail(Exception e) {
     _state.value = _state.value.copyWith(loading: false);

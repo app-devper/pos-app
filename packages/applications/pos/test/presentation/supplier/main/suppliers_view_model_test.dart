@@ -74,6 +74,24 @@ void main() {
     expect(vm.state.value.items, hasLength(2));
   });
 
+  // pos-api's delete only marks a supplier INACTIVE and still lists it.
+  test('a deleted supplier is not listed', () async {
+    final vm = buildViewModel(FakeSupplierRepository(suppliers: [
+      buildSupplier('1'),
+      Supplier(
+          id: '2',
+          name: 'name-2',
+          address: '',
+          phone: '',
+          taxId: '',
+          status: 'INACTIVE'),
+    ]));
+
+    await vm.getSuppliers();
+
+    expect([for (final s in vm.state.value.items) s.id], ['1']);
+  });
+
   test(
       'getSuppliers a failure with nothing listed is held as the page\'s error',
       () async {
