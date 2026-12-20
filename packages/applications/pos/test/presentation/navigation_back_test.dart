@@ -40,6 +40,9 @@ import 'package:pos/presentation/product/main/products_view_model.dart';
 import 'package:pos/presentation/stock_count/main/stock_counts_view_model.dart';
 import 'package:pos/presentation/receive/main/receives_view_model.dart';
 import 'package:pos/presentation/router.dart';
+import 'package:pos/presentation/category/main/category_view_model.dart';
+import 'package:pos/presentation/product/expired/products_expired_view_model.dart';
+import 'package:pos/presentation/supplier/main/suppliers_view_model.dart';
 import '../support/app_fonts.dart';
 import '../support/app_languages.dart';
 import 'customer/main/customer_page_test.dart' as customers;
@@ -51,6 +54,9 @@ import 'product/product_navigation_test.dart' as products;
 import 'stock_count/manage/stock_count_manage_view_model_test.dart' as counts;
 import 'supplier/info/supplier_info_view_model_test.dart' as shop;
 import 'receive/main/receives_view_model_test.dart' as receipts;
+import 'category/main/category_view_model_test.dart' as categories;
+import 'product/expired/products_expired_view_model_test.dart' as expiring;
+import 'supplier/main/suppliers_view_model_test.dart' as suppliers;
 
 /// The จัดการ landing page, recognised by a tile only it shows.
 final _managePage = find.text('จัดการลูกค้า');
@@ -74,6 +80,14 @@ void _registerApp({String role = 'ADMIN'}) {
   sl.registerFactory(() => CustomersViewModel(customerRepo: people));
   sl.registerFactory(() => CustomerViewModel(customerRepo: people));
   sl.registerFactory(() => CustomerAddViewModel(customerRepo: people));
+  sl.registerFactory(() => SuppliersViewModel(
+      supplierRepo: suppliers.FakeSupplierRepository(
+          suppliers: [suppliers.buildSupplier('1')])));
+  sl.registerFactory(() => CategoryViewModel(
+      categoryRepo: categories.FakeCategoryRepository(
+          categories: [categories.buildCategory('1')])));
+  sl.registerFactory<ProductsExpiredViewModel>(() =>
+      expiring.buildViewModel(expiring.FakeProductRepository()));
 }
 
 void _registerProducts() {
@@ -253,6 +267,39 @@ void main() {
     expect(_managePage.hitTestable(), findsOneWidget);
     expect(find.text('ลูกค้าเดิม'), findsNothing);
   });
+
+  // These lists had routes but no way in: nothing in the app opened them.
+  for (final (card, shown) in [
+    ('ร้านขายสินค้า', 'name-1'),
+    ('ประเภทสินค้า', 'name-1'),
+    ('สินค้าหมดอายุ', 'ใกล้หมดอายุ180วัน'),
+  ]) {
+    testWidgets('จัดการ opens $card, and system Back returns to จัดการ',
+        (tester) async {
+      // Arrange
+      await _openApp(tester);
+      await _openSection(tester, 'จัดการ');
+
+      // Act
+      await tester.tap(find.text(card));
+      await _settle(tester);
+
+      // Assert: a จัดการ list, framed like the others (tabs kept above it
+      // on a wide screen).
+      expect(find.text(shown).hitTestable(), findsOneWidget);
+      expect(
+          find.ancestor(
+              of: find.text(shown), matching: find.byType(InnerPageFrame)),
+          findsOneWidget);
+
+      // Act
+      await _systemBack(tester);
+
+      // Assert
+      expect(_managePage.hitTestable(), findsOneWidget);
+      expect(find.text(shown), findsNothing);
+    });
+  }
 
   testWidgets('system Back on จัดการ goes to the selling screen',
       (tester) async {

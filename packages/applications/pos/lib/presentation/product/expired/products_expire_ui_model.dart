@@ -9,13 +9,3 @@ enum Range {
   before180Days,
   before240Days,
 }
-
-class ListItem {
-  Range value;
-  String name;
-
-  ListItem(
-    this.value,
-    this.name,
-  );
-}

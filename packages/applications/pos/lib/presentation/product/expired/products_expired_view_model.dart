@@ -27,18 +27,7 @@ class ProductsExpiredViewModel {
   late DateTime _endDate;
 
   void initData() {
-    final ranges = [
-      ListItem(Range.expired90Day, "หมดอายุแล้ว90วัน"),
-      ListItem(Range.expired60Day, "หมดอายุแล้ว60วัน"),
-      ListItem(Range.expired30Day, "หมดอายุแล้ว30วัน"),
-      ListItem(Range.today, "หมดอายุวันนี้"),
-      ListItem(Range.before30Days, "ใกล้หมดอายุ30วัน"),
-      ListItem(Range.before60Days, "ใกล้หมดอายุ60วัน"),
-      ListItem(Range.before90Days, "ใกล้หมดอายุ90วัน"),
-      ListItem(Range.before180Days, "ใกล้หมดอายุ180วัน"),
-      ListItem(Range.before240Days, "ใกล้หมดอายุ240วัน"),
-    ];
-    _state.value = _state.value.copyWith(ranges: ranges);
+    _state.value = _state.value.copyWith(ranges: Range.values);
   }
 
   Future<void> selectRange(Range range) async {

@@ -70,8 +70,8 @@ void main() {
     viewModel.initData();
 
     expect(viewModel.state.value.ranges, hasLength(9));
-    expect(viewModel.state.value.ranges.first.value, Range.expired90Day);
-    expect(viewModel.state.value.ranges.last.value, Range.before240Days);
+    expect(viewModel.state.value.ranges.first, Range.expired90Day);
+    expect(viewModel.state.value.ranges.last, Range.before240Days);
   });
 
   test('an already-expired range ends today and reaches back by its own length',

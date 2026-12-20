@@ -77,12 +77,18 @@ void main() {
       _thai.manageUsers,
       _thai.manageReceipts,
       _thai.manageStockCounts,
+      _thai.manageSuppliers,
+      _thai.manageCategories,
+      _thai.manageExpiring,
     ], [
       'ร้านค้าของฉัน',
       'จัดการลูกค้า',
       'จัดการผู้ใช้งาน',
       'ใบรับสินค้า',
       'นับสต็อก',
+      'ร้านขายสินค้า',
+      'ประเภทสินค้า',
+      'สินค้าหมดอายุ',
     ]);
     expect([
       _english.manageStore,
@@ -90,12 +96,18 @@ void main() {
       _english.manageUsers,
       _english.manageReceipts,
       _english.manageStockCounts,
+      _english.manageSuppliers,
+      _english.manageCategories,
+      _english.manageExpiring,
     ], [
       'My store',
       'Customers',
       'Users',
       'Goods receipts',
       'Stock counts',
+      'Suppliers',
+      'Categories',
+      'Expiring stock',
     ]);
   });
 }

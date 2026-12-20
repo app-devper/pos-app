@@ -99,7 +99,7 @@ class LanguageEn extends Languages {
   String get receivesTitle => "Receives";
 
   @override
-  String get productsExpiredTitle => "Products Expired";
+  String get productsExpiredTitle => "Expiring stock";
 
   @override
   String get productLotEditTitle => "Edit Lot Number";
@@ -120,7 +120,7 @@ class LanguageEn extends Languages {
   String get supplierEditTitle => "Edit Supplier";
 
   @override
-  String get suppliersTitle => "Supplier Manage";
+  String get suppliersTitle => "Suppliers";
 
   @override
   String get back => "Back";
@@ -408,6 +408,15 @@ class LanguageEn extends Languages {
   String get rangeLastMonth => "Last Month";
 
   @override
+  String expiredInLastDays(int days) => "Expired in the last $days days";
+
+  @override
+  String get expiresToday => "Expires today";
+
+  @override
+  String expiringWithinDays(int days) => "Expiring within $days days";
+
+  @override
   String get dateRangeDone => "Done";
 
   static final _shortDate = DateFormat("MMM dd", "en_US");
@@ -477,7 +486,16 @@ class LanguageEn extends Languages {
   String get manageStockCounts => "Stock counts";
 
   @override
-  String get manageStoreLine => "Shops and suppliers";
+  String get manageSuppliers => "Suppliers";
+
+  @override
+  String get manageCategories => "Categories";
+
+  @override
+  String get manageExpiring => "Expiring stock";
+
+  @override
+  String get manageStoreLine => "Name, address and tax ID for receipts";
 
   @override
   String get manageCustomersLine => "Customer list and details";
@@ -490,6 +508,15 @@ class LanguageEn extends Languages {
 
   @override
   String get manageStockCountsLine => "Count what is on the shelf";
+
+  @override
+  String get manageSuppliersLine => "Where your stock comes from";
+
+  @override
+  String get manageCategoriesLine => "Group your products";
+
+  @override
+  String get manageExpiringLine => "Lots expired or expiring soon";
 
   @override
   String get receiptDraft => "Draft";
