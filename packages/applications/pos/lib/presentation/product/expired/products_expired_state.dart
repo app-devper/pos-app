@@ -9,7 +9,7 @@ import 'package:pos/presentation/product/expired/products_expire_ui_model.dart';
 class ProductsExpiredState {
   final List<ProductLot> items;
   final double totalCost;
-  final List<ListItem> ranges;
+  final List<Range> ranges;
   final bool loading;
 
   /// Non-null when the range picked last could not be loaded. Every other
@@ -27,7 +27,7 @@ class ProductsExpiredState {
   ProductsExpiredState copyWith({
     List<ProductLot>? items,
     double? totalCost,
-    List<ListItem>? ranges,
+    List<Range>? ranges,
     bool? loading,
     String? error,
   }) {

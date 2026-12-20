@@ -70,6 +70,24 @@ class HomeDatabasePage extends StatelessWidget {
           line: strings.manageStockCountsLine,
           route: stockCountsRoute,
         ),
+        ManageEntry(
+          icon: Icons.local_shipping_outlined,
+          title: strings.manageSuppliers,
+          line: strings.manageSuppliersLine,
+          route: suppliersRoute,
+        ),
+        ManageEntry(
+          icon: Icons.category_outlined,
+          title: strings.manageCategories,
+          line: strings.manageCategoriesLine,
+          route: categoriesRoute,
+        ),
+        ManageEntry(
+          icon: Icons.event_busy_outlined,
+          title: strings.manageExpiring,
+          line: strings.manageExpiringLine,
+          route: productExpiredRoute,
+        ),
       ];
 
   @override

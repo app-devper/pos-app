@@ -49,6 +49,22 @@ class _ProductsExpiredPageState extends State<ProductsExpiredPage> {
     super.dispose();
   }
 
+  /// The range dropdown's widest; on a phone it takes what the row leaves.
+  static const double _dropdownMaxWidth = 320;
+
+  static String _rangeName(Languages languages, Range range) =>
+      switch (range) {
+        Range.expired90Day => languages.expiredInLastDays(90),
+        Range.expired60Day => languages.expiredInLastDays(60),
+        Range.expired30Day => languages.expiredInLastDays(30),
+        Range.today => languages.expiresToday,
+        Range.before30Days => languages.expiringWithinDays(30),
+        Range.before60Days => languages.expiringWithinDays(60),
+        Range.before90Days => languages.expiringWithinDays(90),
+        Range.before180Days => languages.expiringWithinDays(180),
+        Range.before240Days => languages.expiringWithinDays(240),
+      };
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -83,7 +99,8 @@ class _ProductsExpiredPageState extends State<ProductsExpiredPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: <Widget>[
-          _buildDropdown(),
+          // Shrinks on a phone: an English range name is wider than it.
+          Flexible(child: _buildDropdown()),
         ],
       ),
     );
@@ -98,20 +115,26 @@ class _ProductsExpiredPageState extends State<ProductsExpiredPage> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
-              SizedBox(
+              Container(
                 height: 40,
+                constraints: const BoxConstraints(maxWidth: _dropdownMaxWidth),
                 child: DropdownButton(
                   value: _value,
+                  isExpanded: true,
                   alignment: AlignmentDirectional.center,
                   style: TextStyle(
                     fontSize: 14.0,
                     color: AppColors.of(context).textPrimary,
                   ),
-                  selectedItemBuilder: (_) =>
-                      chosenLabels([for (final item in data) item.name]),
+                  selectedItemBuilder: (context) => chosenLabels([
+                    for (final range in data)
+                      _rangeName(Languages.of(context), range),
+                  ], overflow: TextOverflow.ellipsis),
                   items: [
-                    for (final item in data)
-                      readableOption(item.value, item.name),
+                    for (final range in data)
+                      readableOption(
+                          range, _rangeName(Languages.of(context), range),
+                          overflow: TextOverflow.ellipsis),
                   ],
                   onChanged: (value) {
                     setState(() {

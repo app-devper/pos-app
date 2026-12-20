@@ -147,8 +147,8 @@ The screens with no way in are walked and laid out by the widget tests
 From the coverage table in [e2e.md](e2e.md#2-coverage): each could be driven
 (none needs a camera, file dialog or passkey), and none is yet: the oversell
 toggle on a cart line; adding a customer from the cart; the compliance info
-dialog (needs a category with `requireCustomerOrder`, and categories have no
-way in, so it would be seeded); several carts; choosing a bills date range;
+dialog (needs a category with `requireCustomerOrder`, set on
+จัดการ → ประเภทสินค้า); several carts; choosing a bills date range;
 a bill line's sales history page and its open-product link; the units
 dialog; adding, editing, setting on hand and ordering lots on the stock tab;
 a customer's purchase history tab; adding a supplier from a receipt;
@@ -261,27 +261,29 @@ These may be intended. Each needs a decision rather than a fix.
    (`data/repositories/order_analytics.go:174`, `:192`), while the app's
    bills screen included cancelled ones (#1, fixed 2026-11-26: the screen's
    ยอดรวม now leaves them out, as the reports do).
-4. **`Store` hides PromptPay bills.** The `Store` chip keeps only `Cash` (or
-   untyped) bills
-   (`presentation/order/main/order_view_model.dart:153-158`), so a PromptPay
-   sale made at the till shows only under `All`. Observed. Is `Store` meant
-   to be "cash"?
+4. **Decided 2026-12-19 (#158): `Store` is every shop bill.** The `Store`
+   chip (หน้าร้าน) kept only `Cash` (or untyped) bills, so a PromptPay sale
+   made at the till showed only under `All`. It now keeps every bill that is
+   not `Online`; `selling_test.dart` "a PromptPay sale …" asserts both bills
+   under หน้าร้าน and neither under ออนไลน์.
 
 ## Screens with no way in from the UI
+
+**2026-12-20:** the categories (ประเภทสินค้า), suppliers (ร้านขายสินค้า)
+and expiring stock (สินค้าหมดอายุ) lists now have a card each on จัดการ
+(`home_database_page.dart`; `navigation_back_test.dart` "จัดการ opens …"), so
+they, and the add, edit and lot pages reached from them, have a way in.
 
 These routes exist in `presentation/router.dart`, but no screen navigates to
 them. Each was checked by searching `presentation/` for the route constant
 outside `constants.dart` and `router.dart`. A user can never open them, so
 they are untested.
 
-| Route (`presentation/constants.dart`) | Page | Note |
+| Route (`presentation/constants.dart`; by name, line numbers drift) | Page | Note |
 |---|---|---|
-| `categoriesRoute` `/categories` (:24) | `presentation/category/main/category_page.dart` | no entry point. `categoryAddRoute` (:25) and `categoryEditRoute` (:26) are reached only from this page |
-| `suppliersRoute` `/suppliers` (:18) | `presentation/supplier/main/suppliers_page.dart` | no entry point. `supplierEditRoute` (:20) is reached only from it. Its delete is the only supplier delete in the app |
-| `productExpiredRoute` `/product-expired` (:10) | `presentation/product/expired/products_expired_page.dart` | no entry point. `productLotEditRoute` (:11) is reached only from it |
-| `productAddRoute` `/product-add` (:8) | none | not in the router ("Page Not Found"). The add form is embedded in the products screen |
-| `customersRoute`, `customerAddRoute`, `customerEditRoute` (:28-30) | none | not in the router. The customer pages are embedded under จัดการ |
-| `scanRoute` `/scan` on the web (:22) | `presentation/router.dart:115-127` | the web build shows only `Scanner is not available on web`. The button that opens it is hidden on the web (`presentation/home/main/product_search.dart`, `kIsWeb`) |
+| `productAddRoute` `/product-add` | none | not in the router ("Page Not Found"). The add form is embedded in the products screen |
+| `customerAddRoute`, `customerEditRoute` | none | not in the router (`customersRoute` is, opened by จัดการ's จัดการลูกค้า card). The add and edit forms are embedded in the customer list |
+| `scanRoute` `/scan` on the web | `presentation/router.dart` (`case scanRoute`) | the web build shows only `Scanner is not available on web`. The button that opens it is hidden on the web (`presentation/home/main/product_search.dart`, `kIsWeb`) |
 
 ## What the suite itself cannot see
 

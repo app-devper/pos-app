@@ -103,7 +103,7 @@ class LanguageTh extends Languages {
   String get receivesTitle => "รายการรับสินค้า";
 
   @override
-  String get productsExpiredTitle => "รายการสินค้าหมดอายุ";
+  String get productsExpiredTitle => "สินค้าหมดอายุ";
 
   @override
   String get productLotEditTitle => "แก้ไขล็อตสินค้า";
@@ -124,7 +124,7 @@ class LanguageTh extends Languages {
   String get supplierEditTitle => "แก้ไขร้านค้า";
 
   @override
-  String get suppliersTitle => "จัดการร้านค้า";
+  String get suppliersTitle => "ร้านขายสินค้า";
 
   @override
   String get back => "ย้อนกลับ";
@@ -412,6 +412,15 @@ class LanguageTh extends Languages {
   String get rangeLastMonth => "เดือนที่แล้ว";
 
   @override
+  String expiredInLastDays(int days) => "หมดอายุแล้ว$daysวัน";
+
+  @override
+  String get expiresToday => "หมดอายุวันนี้";
+
+  @override
+  String expiringWithinDays(int days) => "ใกล้หมดอายุ$daysวัน";
+
+  @override
   String get dateRangeDone => "ตกลง";
 
   static const _shortMonths = [
@@ -493,7 +502,16 @@ class LanguageTh extends Languages {
   String get manageStockCounts => "นับสต็อก";
 
   @override
-  String get manageStoreLine => "รายชื่อร้านค้าและผู้จำหน่าย";
+  String get manageSuppliers => "ร้านขายสินค้า";
+
+  @override
+  String get manageCategories => "ประเภทสินค้า";
+
+  @override
+  String get manageExpiring => "สินค้าหมดอายุ";
+
+  @override
+  String get manageStoreLine => "ชื่อ ที่อยู่ และเลขภาษีบนใบเสร็จ";
 
   @override
   String get manageCustomersLine => "รายชื่อและข้อมูลลูกค้า";
@@ -506,6 +524,15 @@ class LanguageTh extends Languages {
 
   @override
   String get manageStockCountsLine => "ตรวจนับสต็อกจริง";
+
+  @override
+  String get manageSuppliersLine => "ร้านที่สั่งซื้อสินค้าเข้า";
+
+  @override
+  String get manageCategoriesLine => "จัดกลุ่มสินค้า";
+
+  @override
+  String get manageExpiringLine => "ล็อตที่หมดอายุหรือใกล้หมด";
 
   @override
   String get receiptDraft => "ร่าง";

@@ -308,6 +308,14 @@ abstract class Languages {
 
   String get rangeLastMonth;
 
+  /// The expiry list's ranges: lots that expired in the last [days], that
+  /// expire today, and that expire within the next [days].
+  String expiredInLastDays(int days);
+
+  String get expiresToday;
+
+  String expiringWithinDays(int days);
+
   /// The date range picker's confirm.
   String get dateRangeDone;
 
@@ -362,6 +370,12 @@ abstract class Languages {
 
   String get manageStockCounts;
 
+  String get manageSuppliers;
+
+  String get manageCategories;
+
+  String get manageExpiring;
+
   /// The จัดการ cards' lines: what each one holds.
   String get manageStoreLine;
 
@@ -372,6 +386,12 @@ abstract class Languages {
   String get manageReceiptsLine;
 
   String get manageStockCountsLine;
+
+  String get manageSuppliersLine;
+
+  String get manageCategoriesLine;
+
+  String get manageExpiringLine;
 
   /// A receipt's state on the receipts list.
   String get receiptDraft;

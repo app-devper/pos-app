@@ -30,6 +30,9 @@ void main() {
       'จัดการผู้ใช้งาน',
       'ใบรับสินค้า',
       'นับสต็อก',
+      'ร้านขายสินค้า',
+      'ประเภทสินค้า',
+      'สินค้าหมดอายุ',
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
@@ -46,6 +49,9 @@ void main() {
       'Users',
       'Goods receipts',
       'Stock counts',
+      'Suppliers',
+      'Categories',
+      'Expiring stock',
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
@@ -72,13 +78,16 @@ void main() {
       (tester) async {
     await openAt(tester, const Size(1280, 800));
 
-    expect(find.byType(AppCard), findsNWidgets(5));
+    expect(find.byType(AppCard), findsNWidgets(8));
     for (final (title, line) in [
-      ('ร้านค้าของฉัน', 'รายชื่อร้านค้าและผู้จำหน่าย'),
+      ('ร้านค้าของฉัน', 'ชื่อ ที่อยู่ และเลขภาษีบนใบเสร็จ'),
       ('จัดการลูกค้า', 'รายชื่อและข้อมูลลูกค้า'),
       ('จัดการผู้ใช้งาน', 'บัญชีพนักงานและสิทธิ์'),
       ('ใบรับสินค้า', 'รับสินค้าเข้าสต็อก'),
       ('นับสต็อก', 'ตรวจนับสต็อกจริง'),
+      ('ร้านขายสินค้า', 'ร้านที่สั่งซื้อสินค้าเข้า'),
+      ('ประเภทสินค้า', 'จัดกลุ่มสินค้า'),
+      ('สินค้าหมดอายุ', 'ล็อตที่หมดอายุหรือใกล้หมด'),
     ]) {
       final card = find.ancestor(
           of: find.text(title), matching: find.byType(AppCard));
@@ -94,7 +103,7 @@ void main() {
     expect(rowsOf(tester), hasLength(2));
 
     await openAt(tester, const Size(390, 844));
-    expect(rowsOf(tester), hasLength(3));
+    expect(rowsOf(tester), hasLength(4));
     expect(tester.takeException(), isNull);
   });
 

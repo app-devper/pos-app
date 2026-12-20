@@ -124,7 +124,7 @@ class RouterApp {
             ),
           );
         case productExpiredRoute:
-          return _adminOnly(settings,
+          return _manageList(settings,
               builder: (_) => const ProductsExpiredPage());
         case productLotEditRoute:
           return _adminOnly(settings,

@@ -10,6 +10,7 @@ import 'package:pos/presentation/product/expired/products_expire_ui_model.dart';
 import 'package:pos/presentation/product/expired/products_expired_page.dart';
 import 'package:pos/presentation/product/expired/products_expired_view_model.dart';
 import '../../../support/app_fonts.dart';
+import '../../../support/app_languages.dart';
 import '../../../support/main_screens.dart';
 import '../../../support/readable_options.dart';
 import 'products_expired_view_model_test.dart' as expired;
@@ -25,7 +26,8 @@ void main() {
     sl.registerFactory<ProductsExpiredViewModel>(
         () => expired.buildViewModel(expired.FakeProductRepository()));
     useViewSize(tester, phoneSize);
-    await showScreen(tester, const ProductsExpiredPage(), isDialog: false);
+    await showScreen(tester, const ProductsExpiredPage(),
+        isDialog: false, languages: thaiLanguages);
 
     expect(closedDropdownName(tester, find.byType(DropdownButton<Range>)),
         contains('ใกล้หมดอายุ180วัน'));
@@ -40,5 +42,28 @@ void main() {
           reason: 'no node reads "$name" alone');
     }
     semantics.dispose();
+  });
+
+  testWidgets('the expiry ranges are named in English in the English app',
+      (tester) async {
+    // Arrange
+    sl.registerFactory<ProductsExpiredViewModel>(
+        () => expired.buildViewModel(expired.FakeProductRepository()));
+    useViewSize(tester, phoneSize);
+    await showScreen(tester, const ProductsExpiredPage(), isDialog: false);
+
+    // Act
+    await tester.tap(find.byType(DropdownButton<Range>));
+    await tester.pumpAndSettle();
+
+    // Assert
+    for (final name in [
+      'Expired in the last 90 days',
+      'Expires today',
+      'Expiring within 30 days',
+    ]) {
+      expect(find.text(name), findsWidgets, reason: name);
+    }
+    expect(find.textContaining('หมดอายุ'), findsNothing);
   });
 }
