@@ -220,9 +220,12 @@ void main() {
       await orders.chooseFilter('หน้าร้าน');
       // By code, not by the row's minute and total: another bill of the
       // same minute and amount must not make this pass or fail.
-      expect(await orders.listsBill(_promptPayBill), isFalse,
-          reason: 'Store keeps only cash bills');
+      expect(await orders.listsBill(_promptPayBill), isTrue,
+          reason: 'Store keeps every shop bill, PromptPay included');
       expect(await orders.listsBill(_cashBill), isTrue);
+      await orders.chooseFilter('ออนไลน์');
+      expect(await orders.listsBill(_promptPayBill), isFalse,
+          reason: 'Online leaves out the shop\'s bills');
       await orders.chooseFilter('ทั้งหมด');
       await orders.openBill(_promptPayBill);
       expect(orders.lineShows(_product, '2×'), findsOneWidget);
