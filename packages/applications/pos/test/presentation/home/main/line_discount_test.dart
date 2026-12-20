@@ -2,12 +2,14 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:common/core/ext/number_ext.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Project imports:
 import 'package:pos/domain/model/order/order_item.dart';
 import 'package:pos/domain/model/product/product.dart';
 import '../../../support/form_harness.dart';
+import '../../../support/readable_options.dart';
 import 'package:pos/presentation/core/order_item_widget.dart';
 
 OrderItem _line() => OrderItem(
@@ -84,5 +86,39 @@ void main() {
     // Assert
     expect(line.discount, 1000);
     expect(tester.widget<TextField>(percent).controller!.text, '25.00');
+  });
+
+  testWidgets('each price of a line is a readable option on the web',
+      (tester) async {
+    // Arrange
+    final semantics = tester.ensureSemantics();
+    useViewport(tester, const Size(800, 1000));
+    final line = _line();
+    line.product.prices.add(ProductPrice(
+        id: 'pr2',
+        productId: 'p1',
+        unitId: 'u1',
+        customerType: 'Wholesaler',
+        price: 4000));
+    await tester.pumpWidget(formPageApp(
+        Scaffold(body: OrderItemWidget(orderItem: line, onRemove: () {}))));
+
+    expect(
+        closedDropdownName(
+            tester, find.byType(DropdownButtonFormField<ProductPrice>)),
+        contains('5,000'));
+
+    // Act
+    await tester.tap(find.byType(DropdownButtonFormField<ProductPrice>));
+    await tester.pumpAndSettle();
+
+    // Assert
+    for (final price in line.product.prices) {
+      final name = '฿${formatDouble(price.price)} '
+          '${price.getCustomerTypePrice()}';
+      expect(hasReadableOption(tester, name), isTrue,
+          reason: 'no node reads "$name" alone');
+    }
+    semantics.dispose();
   });
 }

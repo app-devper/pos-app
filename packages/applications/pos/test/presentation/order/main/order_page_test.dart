@@ -13,8 +13,10 @@ import 'package:pos/presentation/order/bill_summary.dart';
 import 'package:pos/presentation/order/main/order_list_tile.dart';
 import 'package:pos/presentation/order/main/order_page.dart';
 import 'package:pos/presentation/order/main/order_view_model.dart';
+import 'package:pos/presentation/order/main/order_ui_model.dart';
 import '../../../support/app_fonts.dart';
 import '../../../support/main_screens.dart';
+import '../../../support/readable_options.dart';
 import 'order_view_model_test.dart' as bills;
 
 /// The bills list of three bills, as an admin sees it, inside a shell's
@@ -110,5 +112,27 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(tester.widget<FilterPills<String>>(pills).selected, 'Store');
+  });
+
+  testWidgets('each bills date range is a readable option on the web',
+      (tester) async {
+    // Arrange
+    final semantics = tester.ensureSemantics();
+    useViewSize(tester, phoneSize);
+    await showScreen(tester, _billsList(), isDialog: false);
+
+    expect(closedDropdownName(tester, find.byType(DropdownButton<Range>)),
+        contains('Today'));
+
+    // Act
+    await tester.tap(find.byType(DropdownButton<Range>));
+    await tester.pumpAndSettle();
+
+    // Assert
+    for (final name in ['Today', 'Yesterday']) {
+      expect(hasReadableOption(tester, name), isTrue,
+          reason: 'no node reads "$name" alone');
+    }
+    semantics.dispose();
   });
 }

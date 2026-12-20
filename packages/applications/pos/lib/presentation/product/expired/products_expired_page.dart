@@ -11,6 +11,7 @@ import 'package:pos/container.dart';
 import 'package:pos/domain/model/product/product_lot.dart';
 import 'package:pos/localizations/language/languages.dart';
 import 'package:pos/presentation/constants.dart';
+import 'package:pos/presentation/core/readable_option.dart';
 import 'package:pos/presentation/product/argument.dart';
 import 'package:pos/presentation/product/expired/products_expired_state.dart';
 import 'package:pos/presentation/product/expired/products_expired_view_model.dart';
@@ -106,18 +107,12 @@ class _ProductsExpiredPageState extends State<ProductsExpiredPage> {
                     fontSize: 14.0,
                     color: AppColors.of(context).textPrimary,
                   ),
-                  items: data.map((ListItem item) {
-                    return DropdownMenuItem<Range>(
-                      value: item.value,
-                      child: Text(
-                        item.name,
-                        style: TextStyle(
-                          fontSize: 14.0,
-                          color: AppColors.of(context).textPrimary,
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                  selectedItemBuilder: (_) =>
+                      chosenLabels([for (final item in data) item.name]),
+                  items: [
+                    for (final item in data)
+                      readableOption(item.value, item.name),
+                  ],
                   onChanged: (value) {
                     setState(() {
                       _value = value!;

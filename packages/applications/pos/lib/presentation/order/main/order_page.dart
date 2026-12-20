@@ -14,6 +14,7 @@ import 'package:pos/domain/model/order/order_summary.dart';
 import 'package:pos/domain/model/order/param.dart';
 import 'package:pos/localizations/language/languages.dart';
 import 'package:pos/presentation/constants.dart';
+import 'package:pos/presentation/core/readable_option.dart';
 import 'package:pos/presentation/order/bill_summary.dart';
 import 'package:pos/presentation/order/argument.dart';
 import 'package:design_system/theme/app_colors.dart';
@@ -170,18 +171,15 @@ class _OrderPageState extends State<OrderPage> {
                     fontSize: 14.0,
                     color: AppColors.of(context).textPrimary,
                   ),
-                  items: data.map((Range range) {
-                    return DropdownMenuItem<Range>(
-                      value: range,
-                      child: Text(
-                        _rangeName(Languages.of(context), range),
-                        style: TextStyle(
-                          fontSize: 14.0,
-                          color: AppColors.of(context).textPrimary,
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                  selectedItemBuilder: (context) => chosenLabels([
+                    for (final range in data)
+                      _rangeName(Languages.of(context), range),
+                  ]),
+                  items: [
+                    for (final range in data)
+                      readableOption(
+                          range, _rangeName(Languages.of(context), range)),
+                  ],
                   onChanged: (value) {
                     _viewModel.selectRange(value as Range);
                   },

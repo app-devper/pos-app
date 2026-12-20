@@ -128,9 +128,13 @@ bills on purpose (marked, not counted), so it does not ask `excludeCancelled`.
 
 ### Open in the app
 
-| # | What | Where | Pinned by |
-|---|---|---|---|
-| — | The range and price dropdowns (bills date range, expired products' range, the cart line's price) still use plain menu items: their options are not text on the web | `order_page.dart`, `products_expired_page.dart`, `core/order_item_widget.dart` | — (`readableOption` would fix them; no flow opens them) |
+None. The last item, the range and price dropdowns (bills date range,
+expired products' range, the cart line's price) whose options were not text
+on the web, was fixed 2026-12-20: they use `readableOption`, pinned by
+`order_page_test.dart` "each bills date range is a readable option on the
+web", `products_expired_page_test.dart` "each expiry range is a readable
+option on the web" and `line_discount_test.dart` "each price of a line is a
+readable option on the web".
 
 ### Questions for the owner, and screens with no way in
 
