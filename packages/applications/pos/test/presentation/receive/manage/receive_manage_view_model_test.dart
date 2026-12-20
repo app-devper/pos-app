@@ -140,7 +140,43 @@ ReceiveManageViewModel buildViewModel({
   );
 }
 
+Supplier _supplier(String id, {String status = 'ACTIVE'}) => Supplier(
+    id: id, name: 'name-$id', address: '', phone: '', taxId: '', status: status);
+
+List<String> _offered(ReceiveManageViewModel vm) =>
+    [for (final s in vm.state.value.receiveSuppliers) s.id];
+
 void main() {
+  // pos-api's delete only marks a supplier INACTIVE and keeps listing it.
+  group('deleted suppliers on the picker', () {
+    final all = [
+      _supplier('s1', status: 'INACTIVE'),
+      _supplier('s2'),
+      _supplier('gone', status: 'INACTIVE'),
+    ];
+
+    test('a new receipt is offered no deleted supplier', () async {
+      final vm = buildViewModel(suppliers: all);
+
+      await vm.getReceiveById(null);
+
+      expect(_offered(vm), ['s2']);
+    });
+
+    test('a receipt keeps its own deleted supplier, after a refresh too',
+        () async {
+      // buildReceive's supplier is s1, deleted since.
+      final vm = buildViewModel(receive: buildReceive('7'), suppliers: all);
+
+      await vm.getReceiveById('7');
+      expect(_offered(vm), ['s1', 's2']);
+
+      await vm.getSuppliers();
+      expect(_offered(vm), ['s1', 's2'],
+          reason: 'picking another supplier first must not lose it');
+    });
+  });
+
   test('loads the document, its suppliers and its lines', () async {
     final vm = buildViewModel(
       receive: buildReceive('7'),

@@ -22,6 +22,7 @@ extension SupplierJson on Map<String, dynamic> {
       address: json['address'],
       phone: json['phone'],
       taxId: json['taxId'],
+      status: json['status'] ?? '',
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pos/data/datasource/network/pos_service.dart';
 import 'package:pos/data/repositories/category_repository_impl.dart';
+import 'package:pos/domain/model/category/param.dart';
 
 class FakeNetworkConfig implements NetworkConfig {
   @override
@@ -44,6 +45,21 @@ void main() {
     expect(categories, hasLength(1));
     expect(categories.first.name, 'ยาเม็ด');
     expect(categories.first.requireCustomerOrder, isTrue);
+  });
+
+  // A pos-api from before app-devper/pos-api#58 answers neither
+  // description nor requireCustomerOrder; adding a category crashed on it.
+  test('a category answered without description or requireCustomerOrder maps',
+      () async {
+    final repo = buildRepo((request) => http.Response(
+        '{"id":"c1","name":"ยาเม็ด","value":"TABLET","default":false}', 200,
+        headers: jsonUtf8Headers));
+
+    final category = await repo.createCategory(CategoryParam(
+        name: 'ยาเม็ด', value: 'TABLET', requireCustomerOrder: false));
+
+    expect(category.description, '');
+    expect(category.requireCustomerOrder, isFalse);
   });
 
   test('getCategoryById throws NotFoundException on 404', () async {

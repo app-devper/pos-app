@@ -19,8 +19,10 @@ extension CategoryJson on Map<String, dynamic> {
       id: this['id'],
       name: this['name'],
       value: this['value'],
-      description: this['description'],
-      isDefault: this['default'],
+      // A pos-api from before app-devper/pos-api#58 answers neither
+      // description nor requireCustomerOrder.
+      description: this['description'] ?? '',
+      isDefault: this['default'] ?? false,
       requireCustomerOrder: this['requireCustomerOrder'] ?? false,
     );
   }
