@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pos/domain/model/category/category.dart';
+import 'package:pos/domain/model/category/category_catalogue.dart';
 import 'package:pos/domain/model/product/product.dart';
 import 'package:pos/domain/repositories/product_repository.dart';
 import 'package:pos/presentation/home/main/catalogue_figures.dart';
@@ -102,6 +104,24 @@ void main() {
       expect(vm.selectedCategory.value, isNull);
     });
 
+    test('with the server\'s categories, its codes and order', () async {
+      categoryCatalogue.update([
+        _serverCategory('NONE', 'ไม่ระบุ', isDefault: true),
+        _serverCategory('DANGER', 'ยาอันตราย'),
+        _serverCategory('MEDICINE', 'ยา'),
+      ]);
+      addTearDown(() => categoryCatalogue.update(const []));
+      final vm = ProductSearchViewModel(
+          productRepo: _Repository([
+        sellingProduct('a', name: 'Paracetamol', category: 'Medicine'),
+        sellingProduct('d', name: 'Tramadol', category: 'danger'),
+      ]));
+
+      await vm.prepareData();
+
+      expect(vm.categories.value, ['DANGER', 'MEDICINE']);
+    });
+
     test('a chosen category filters the grid, together with the search',
         () async {
       final vm = ProductSearchViewModel(productRepo: _Repository(products));
@@ -191,6 +211,31 @@ void main() {
       expect([for (final i in vm.items.value!) i.name], ['A out', 'C out']);
     });
 
+    // The grid shows at launch, often before the categories are in.
+    test('categories that come after the products redo the pills', () async {
+      addTearDown(() => categoryCatalogue.update(const []));
+      final vm = ProductSearchViewModel(
+          productRepo: _Repository([
+        sellingProduct('a', category: 'DANGER'),
+        sellingProduct('b', category: 'Medicine'),
+      ]));
+      addTearDown(vm.dispose);
+      await vm.prepareData();
+      vm.selectCategory('Medicine');
+
+      categoryCatalogue.update([
+        _serverCategory('NONE', 'ไม่ระบุ', isDefault: true),
+        _serverCategory('DANGER', 'ยาอันตราย'),
+        _serverCategory('MEDICINE', 'ยา'),
+      ]);
+
+      expect(vm.categories.value, ['DANGER', 'MEDICINE']);
+      expect(vm.selectedCategory.value, isNull,
+          reason: 'the built-in code it was is no longer a pill');
+      vm.selectCategory('DANGER');
+      expect([for (final i in vm.items.value!) i.name], ['สินค้า a']);
+    });
+
     test('a reload keeps the chosen category', () async {
       final vm = ProductSearchViewModel(productRepo: _Repository(products));
       await vm.prepareData();
@@ -203,3 +248,12 @@ void main() {
     });
   });
 }
+
+Category _serverCategory(String value, String name, {bool isDefault = false}) =>
+    Category(
+        id: value,
+        name: name,
+        value: value,
+        description: '',
+        isDefault: isDefault,
+        requireCustomerOrder: false);

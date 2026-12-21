@@ -6,6 +6,7 @@ import 'package:common/core/error/failure.dart';
 import 'package:common/core/state/view_state.dart';
 
 // Project imports:
+import 'package:pos/domain/model/category/category_catalogue.dart';
 import 'package:pos/domain/model/core/core.dart';
 import 'package:pos/domain/model/product/product.dart';
 import 'package:pos/domain/repositories/product_repository.dart';
@@ -16,7 +17,9 @@ class ProductSearchViewModel {
 
   ProductSearchViewModel({
     required this.productRepo,
-  });
+  }) {
+    categoryCatalogue.addListener(_onCategoriesChanged);
+  }
 
   final _items = ViewState<List<ProductUnitItem>?>(null);
 
@@ -83,10 +86,7 @@ class ProductSearchViewModel {
         for (final item in products)
           if (item.status == productStatusActive) ...item.toProductItems(),
       ]));
-      _categories.value = _categoriesOf(_products);
-      if (!_categories.value.contains(_selectedCategory.value)) {
-        _selectedCategory.value = null;
-      }
+      _fileCategories();
       _figures.value = CatalogueFigures.of(_products);
       _error.value = null;
       searchProduct(_query);
@@ -94,6 +94,22 @@ class ProductSearchViewModel {
       if (!showError || id <= _appliedId) return;
       _error.value = toFailure(e).getMessage();
     }
+  }
+
+  /// The pills for the products held, letting go of a chosen category no
+  /// longer among them.
+  void _fileCategories() {
+    _categories.value = _categoriesOf(_products);
+    if (!_categories.value.contains(_selectedCategory.value)) {
+      _selectedCategory.value = null;
+    }
+  }
+
+  /// The shop's categories came in, often after the grid at launch: the
+  /// products are filed under them again.
+  void _onCategoriesChanged() {
+    _fileCategories();
+    _showMatches();
   }
 
   void searchProduct(String text) {
@@ -135,17 +151,18 @@ class ProductSearchViewModel {
   static String categoryCodeOf(ProductUnitItem item) =>
       findCategoryType(item.category).type;
 
-  /// The categories of [items], once each, in the order the app lists its
-  /// categories everywhere else ([categoryTypes]).
+  /// The categories of [items], once each, in the order the shop's
+  /// categories are listed everywhere else.
   static List<String> _categoriesOf(List<ProductUnitItem> items) {
     final held = {for (final item in items) categoryCodeOf(item)};
     return List.unmodifiable([
-      for (final category in categoryTypes)
+      for (final category in categoryCatalogue.options)
         if (held.contains(category.type)) category.type,
     ]);
   }
 
   void dispose() {
+    categoryCatalogue.removeListener(_onCategoriesChanged);
     _items.dispose();
     _error.dispose();
     _categories.dispose();

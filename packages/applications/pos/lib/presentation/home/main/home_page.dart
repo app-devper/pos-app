@@ -60,6 +60,7 @@ class _HomePageState extends State<HomePage> {
     _loggedOut = _viewModel.loggedOut.listen(_onLoggedOut);
     _viewModel.prepareData();
     _viewModel.loadAccountName();
+    _viewModel.loadCategories();
   }
 
   MenuEvent? _requestedAdminSection() {

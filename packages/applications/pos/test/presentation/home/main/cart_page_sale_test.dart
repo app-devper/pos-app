@@ -15,6 +15,7 @@ import 'package:pos/presentation/home/main/product_search.dart';
 import 'package:pos/presentation/home/main/product_search_view_model.dart';
 import '../../../support/app_fonts.dart';
 import '../../../support/app_languages.dart';
+import '../../../support/category_rules.dart';
 
 const _barcode = '111';
 
@@ -100,8 +101,10 @@ void registerSellingScreen(String billCode) {
   sl.registerLazySingleton(() => CartViewModel(
         productRepo: SaleProducts(),
         till: Till(),
-        checkoutSaleUseCase:
-            CheckoutSaleUseCase(orderRepo: SaleOrders(billCode)),
+        checkoutSaleUseCase: CheckoutSaleUseCase(
+          orderRepo: SaleOrders(billCode),
+          categoryRepo: CategoryRules(),
+        ),
       ));
 }
 

@@ -26,7 +26,12 @@ class HomeViewModel {
     required this.getRoleUseCase,
     required this.logoutUseCase,
     this.getUserInfoUseCase,
+    this.refreshCategories,
   });
+
+  /// Reads the shop's categories from pos-api, so products are filed and
+  /// sold under them. Without it the built-in ones stand.
+  final Future<void> Function()? refreshCategories;
 
   final _state = ViewState<HomeState>(const HomeState());
 
@@ -51,6 +56,16 @@ class HomeViewModel {
     try {
       final name = _displayName(await useCase());
       _state.value = _state.value.copyWith(userName: name);
+    } on Exception catch (_) {}
+  }
+
+  /// The shop's categories. Ones that cannot be read leave those already
+  /// known in place; selling and the product forms still work.
+  Future<void> loadCategories() async {
+    final refresh = refreshCategories;
+    if (refresh == null) return;
+    try {
+      await refresh();
     } on Exception catch (_) {}
   }
 

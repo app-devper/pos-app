@@ -14,6 +14,8 @@ import 'package:pos/domain/model/sale/line_edit.dart';
 import 'package:pos/domain/model/sale/till.dart';
 import 'package:pos/presentation/home/main/cart_view_model.dart';
 
+import '../../../support/category_rules.dart';
+
 class FakeProductRepository implements ProductRepository {
   final Product? product;
   final Object? getByBarcodeThrows;
@@ -116,7 +118,10 @@ CartViewModel _buildViewModel({
 }) {
   return CartViewModel(
     till: till ?? Till(),
-    checkoutSaleUseCase: CheckoutSaleUseCase(orderRepo: orderRepo),
+    checkoutSaleUseCase: CheckoutSaleUseCase(
+      orderRepo: orderRepo,
+      categoryRepo: CategoryRules(),
+    ),
     productRepo: productRepo,
   );
 }

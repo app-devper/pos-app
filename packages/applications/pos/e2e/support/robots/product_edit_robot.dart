@@ -1,4 +1,4 @@
-// A product's edit form (its name) and the detail's ราคา tab with its price
+// A product's edit form (its name and category) and the detail's ราคา tab with its price
 // dialog, on a wide screen. The detail and delete live in ProductRobot.
 
 // Flutter imports:
@@ -49,6 +49,17 @@ class ProductEditRobot {
   Future<void> rename(String name) async {
     await products.openEditForm();
     await form.enter('ชื่อสินค้า', name, within: _editPage);
+    await products.shell.tapTitleBarAction('ยืนยัน');
+    await tester.pump();
+    await form.awaitOutcome(detailTitle(name));
+  }
+
+  /// From the detail of [name]: 'แก้ไข', picks [category] under
+  /// 'ประเภทสินค้า' (the shop's categories, as pos-api lists them) and
+  /// presses 'ยืนยัน'; returns once the detail is back.
+  Future<void> changeCategory(String name, String category) async {
+    await products.openEditForm();
+    await form.choose('ประเภทสินค้า', category, within: _editPage);
     await products.shell.tapTitleBarAction('ยืนยัน');
     await tester.pump();
     await form.awaitOutcome(detailTitle(name));

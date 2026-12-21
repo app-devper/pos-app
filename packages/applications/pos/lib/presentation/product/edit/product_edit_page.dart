@@ -10,6 +10,7 @@ import 'package:common/core/form/form_validators.dart';
 import 'package:design_system/design_system.dart';
 
 // Project imports:
+import 'package:pos/domain/model/category/category_catalogue.dart';
 import 'package:pos/presentation/core/readable_option.dart';
 import 'package:pos/container.dart';
 import 'package:pos/domain/model/core/core.dart';
@@ -60,7 +61,9 @@ class _ProductEditPageState extends State<ProductEditPage> {
   late ProductEditViewModel _viewModel;
 
   ItemType? _category;
-  final List<ItemType> _categories = categoryTypes;
+  // The shop's categories, the default first; set again with the product,
+  // from the same list as its category.
+  List<ItemType> _categories = categoryCatalogue.options;
 
   ItemType? _status;
   final List<ItemType> _productStatus = productStatus;
@@ -151,7 +154,9 @@ class _ProductEditPageState extends State<ProductEditPage> {
     }
     setState(() {
       _loaded = product;
-      _category = findCategoryType(product.category);
+      final choices = categoryCatalogue.choicesFor(product.category);
+      _categories = choices.options;
+      _category = choices.selected;
       _status = findProductStatus(product.status);
     });
     _setupProduct(product);
