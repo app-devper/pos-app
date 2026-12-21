@@ -39,6 +39,17 @@ class CategoryCatalogue extends ValueNotifier<List<Category>> {
     ]);
   }
 
+  /// Back to the built-in categories: the session that loaded these ended.
+  /// A read it started that answers later is told apart by [session].
+  void forget() {
+    _session++;
+    value = _builtIn;
+  }
+
+  /// Which session the catalogue serves; [forget] moves it on.
+  int get session => _session;
+  int _session = 0;
+
   /// The category with [code]; the default one when there is none.
   Category categoryOf(String code) {
     final wanted = code.toLowerCase();
