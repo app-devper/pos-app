@@ -1,5 +1,6 @@
 import 'package:pos/domain/model/order/order.dart';
 import 'package:pos/domain/model/sale/sale.dart';
+import 'package:pos/domain/repositories/category_repository.dart';
 import 'package:pos/domain/repositories/order_repository.dart';
 
 sealed class SaleCheckoutResult {
@@ -24,9 +25,12 @@ final class SaleCheckoutPending extends SaleCheckoutResult {
 /// the view goes away. A confirmed Order completes that exact Sale; a failed
 /// request leaves it intact, with the same id for a safe retry.
 class CheckoutSaleUseCase {
-  CheckoutSaleUseCase({required this.orderRepo});
+  CheckoutSaleUseCase({required this.orderRepo, required this.categoryRepo});
 
   final OrderRepository orderRepo;
+
+  /// Which categories a sale must name a customer for (ต้องระบุลูกค้าเมื่อขาย).
+  final CategoryRepository categoryRepo;
   final Set<Sale> _submitting = {};
 
   bool isSubmitting(Sale sale) => _submitting.contains(sale);
@@ -41,14 +45,35 @@ class CheckoutSaleUseCase {
     if (!tendered.isFinite || !sale.covers(tendered)) {
       return const SaleCheckoutRejected('คุณรับเงินน้อยกว่ายอดราคาสินค้า');
     }
-    final submitted = sale.toOrder(tendered: tendered, type: type);
+    // Held from here: the category check awaits, and a second tap meanwhile
+    // must not submit the same Sale again.
     _submitting.add(sale);
     try {
+      final needsCustomer = await _lineNeedingCustomer(sale);
+      if (needsCustomer != null) {
+        return SaleCheckoutRejected('โปรดเลือกลูกค้าก่อนขาย $needsCustomer');
+      }
+      final submitted = sale.toOrder(tendered: tendered, type: type);
       final result = await orderRepo.createOrder(submitted);
       sale.clear();
       return SaleCheckoutRecorded(result);
     } finally {
       _submitting.remove(sale);
     }
+  }
+
+  /// The name of the first line whose category needs a customer, when the
+  /// Sale names none.
+  Future<String?> _lineNeedingCustomer(Sale sale) async {
+    if (sale.customer != null) return null;
+    // Each category once: a question may cost a request to pos-api.
+    final asked = <String, bool>{};
+    for (final line in sale.lines) {
+      final code = line.product.category;
+      final needs = asked[code.toLowerCase()] ??=
+          await categoryRepo.requireCustomerOrder(code);
+      if (needs) return line.product.name;
+    }
+    return null;
   }
 }

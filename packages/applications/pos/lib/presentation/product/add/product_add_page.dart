@@ -10,6 +10,7 @@ import 'package:common/core/form/form_validators.dart';
 import 'package:design_system/design_system.dart';
 
 // Project imports:
+import 'package:pos/domain/model/category/category_catalogue.dart';
 import 'package:pos/presentation/core/readable_option.dart';
 import 'package:pos/container.dart';
 import 'package:pos/domain/model/product/product.dart';
@@ -49,8 +50,9 @@ class _ProductAddPageState extends State<ProductAddPage> {
   late StreamSubscription<Product> _created;
   late StreamSubscription<String> _serialNumbers;
 
-  ItemType? _category = categoryTypes.first;
-  final List<ItemType> _categories = categoryTypes;
+  // The shop's categories, the default first.
+  final List<ItemType> _categories = categoryCatalogue.options;
+  late ItemType? _category = _categories.first;
 
   ItemType? _status = productStatus.first;
   final List<ItemType> _productStatus = productStatus;

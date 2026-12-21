@@ -1,3 +1,6 @@
+// Project imports:
+import 'package:pos/domain/model/category/category_catalogue.dart';
+
 const String productStatusActive = "Active";
 const String productStatusInactive = "Inactive";
 
@@ -93,12 +96,10 @@ List<ItemType> reports = [
       description: "รายงานการขายยาอันตราย"),
 ];
 
-ItemType findCategoryType(String type) {
-  return categoryTypes.firstWhere(
-    (element) => element.type.toLowerCase() == type.toLowerCase(),
-    orElse: () => categoryTypes.first,
-  );
-}
+/// The category a product with [type] is in, from the shop's categories
+/// (pos-api's, or the built-in [categoryTypes] until loaded); codes are
+/// compared ignoring case, and an unknown one is the default category.
+ItemType findCategoryType(String type) => categoryCatalogue.itemOf(type);
 
 enum SortProduct {
   nameAsc,

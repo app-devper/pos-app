@@ -71,6 +71,7 @@ Future<void> initPos() async {
       logoutUseCase: sl(),
       getRoleUseCase: sl(),
       getUserInfoUseCase: sl(),
+      refreshCategories: () => sl<CategoryRepository>().getCategories(),
     ),
   );
 
@@ -261,6 +262,7 @@ Future<void> initPos() async {
   sl.registerLazySingleton(
     () => CheckoutSaleUseCase(
       orderRepo: sl(),
+      categoryRepo: sl(),
     ),
   );
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:common/config/network_config.dart';
 import 'package:common/core/error/exception.dart';
 import 'package:common/core/network/custom_client.dart';
@@ -6,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pos/data/datasource/network/pos_service.dart';
 import 'package:pos/data/repositories/category_repository_impl.dart';
+import 'package:pos/domain/model/category/category_catalogue.dart';
 import 'package:pos/domain/model/category/param.dart';
 
 class FakeNetworkConfig implements NetworkConfig {
@@ -23,12 +26,14 @@ class FakeNetworkConfig implements NetworkConfig {
   String getHostUm() => 'http://um.test';
 }
 
-CategoryRepositoryImpl buildRepo(http.Response Function(http.Request) handler) {
+CategoryRepositoryImpl buildRepo(http.Response Function(http.Request) handler,
+    {CategoryCatalogue? catalogue}) {
   final client =
       CustomClient(inner: MockClient((request) async => handler(request)));
   final service =
       PosService(networkConfig: FakeNetworkConfig(), client: client);
-  return CategoryRepositoryImpl(posService: service);
+  return CategoryRepositoryImpl(
+      posService: service, catalogue: catalogue ?? CategoryCatalogue());
 }
 
 const categoryBody =
@@ -95,6 +100,77 @@ void main() {
       () async {
     final repo = buildRepo((request) =>
         http.Response('[$categoryBody]', 200, headers: jsonUtf8Headers));
+
+    expect(await repo.requireCustomerOrder('TABLET'), isTrue);
+    expect(await repo.requireCustomerOrder('OTHER'), isFalse);
+  });
+
+  test('a product saved with a built-in code is in the server\'s category',
+      () async {
+    final repo = buildRepo((request) =>
+        http.Response('[$categoryBody]', 200, headers: jsonUtf8Headers));
+
+    expect(await repo.requireCustomerOrder('Tablet'), isTrue);
+  });
+
+  test('loading the categories fills the catalogue', () async {
+    final catalogue = CategoryCatalogue();
+    final repo = buildRepo(
+        (request) =>
+            http.Response('[$categoryBody]', 200, headers: jsonUtf8Headers),
+        catalogue: catalogue);
+
+    await repo.getCategories();
+
+    expect(catalogue.itemOf('tablet').name, 'ยาเม็ด');
+    expect(catalogue.requiresCustomer('TABLET'), isTrue);
+  });
+
+  // The categories screen refetched after a write, and the launch's slower
+  // read lands last: it must not put the list from before the write back.
+  test('a read that a write overtook leaves the catalogue as the newer read',
+      () async {
+    final catalogue = CategoryCatalogue();
+    final slow = Completer<http.Response>();
+    var reads = 0;
+    final client = CustomClient(
+        inner: MockClient((request) async {
+      if (request.method == 'POST') {
+        return http.Response(categoryBody, 200, headers: jsonUtf8Headers);
+      }
+      reads++;
+      if (reads == 1) return slow.future;
+      return http.Response('[$categoryBody]', 200, headers: jsonUtf8Headers);
+    }));
+    final repo = CategoryRepositoryImpl(
+        posService:
+            PosService(networkConfig: FakeNetworkConfig(), client: client),
+        catalogue: catalogue);
+
+    final launch = repo.getCategories();
+    await repo.createCategory(CategoryParam(
+        name: 'ยาเม็ด', value: 'TABLET', requireCustomerOrder: true));
+    await repo.getCategories();
+    slow.complete(http.Response('[]', 200, headers: jsonUtf8Headers));
+    await launch;
+
+    expect(catalogue.requiresCustomer('TABLET'), isTrue);
+  });
+
+  // A sale must still go through when pos-api cannot list the categories.
+  test('categories that cannot be read are judged as last loaded', () async {
+    var fail = false;
+    final repo = buildRepo((request) {
+      if (request.method == 'POST') {
+        return http.Response(categoryBody, 200, headers: jsonUtf8Headers);
+      }
+      if (fail) return http.Response('{"error":"down"}', 503);
+      return http.Response('[$categoryBody]', 200, headers: jsonUtf8Headers);
+    });
+    await repo.getCategories();
+    await repo.createCategory(CategoryParam(
+        name: 'ยาเม็ด', value: 'TABLET', requireCustomerOrder: true));
+    fail = true;
 
     expect(await repo.requireCustomerOrder('TABLET'), isTrue);
     expect(await repo.requireCustomerOrder('OTHER'), isFalse);

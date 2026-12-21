@@ -38,6 +38,7 @@ import 'package:pos/presentation/product/main/product_view_model.dart';
 import 'package:pos/presentation/product/main/products_view_model.dart';
 import '../../../support/app_fonts.dart';
 import '../../../support/app_languages.dart';
+import '../../../support/category_rules.dart';
 import '../../order/main/order_view_model_test.dart' as bills;
 import 'cart_page_sale_test.dart' as cart;
 import 'home_view_model_test.dart' as home;
@@ -104,8 +105,10 @@ _App _registerApp({HomeViewModel Function()? homeViewModel}) {
   sl.registerFactory(() => count(() => CartViewModel(
         productRepo: cart.SaleProducts(),
         till: till,
-        checkoutSaleUseCase:
-            CheckoutSaleUseCase(orderRepo: cart.SaleOrders('OD_1')),
+        checkoutSaleUseCase: CheckoutSaleUseCase(
+          orderRepo: cart.SaleOrders('OD_1'),
+          categoryRepo: CategoryRules(),
+        ),
       )));
   sl.registerFactory(() => count(() => OrderViewModel(
         orderRepo:

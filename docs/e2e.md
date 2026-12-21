@@ -74,10 +74,12 @@ listed under "Features no automated test drives yet" in
 | ขายสินค้า | oversell toggle on a line | — | — | not automated yet; widget: its name and tap (`cart_order_item_layout_test.dart`) |
 | ขายสินค้า | choose a customer for the sale, take it off | `selling_test.dart` | `customer` | |
 | ขายสินค้า | add a customer from the cart (customer add dialog) | — | — | not automated yet |
-| ขายสินค้า | compliance info dialog (a product whose category requires the buyer's details) | — | — | not automated yet: needs a category with `requireCustomerOrder`, and categories have no way in (below); it could be seeded |
+| ขายสินค้า | compliance info dialog (patient, prescriber, pharmacist) | — | — | not automated yet. It is opened by hand and tied to no category: what a category requires is a customer (the row below) |
 | ขายสินค้า | payment: exact cash | `selling_test.dart` | `sell_and_bill`, `bill_cancel_return` | |
 | ขายสินค้า | payment: a short payment refused | `selling_test.dart` | — | |
 | ขายสินค้า | payment: PromptPay with a customer and change | `selling_test.dart` | — | |
+| ขายสินค้า | a product in a category set to ต้องระบุลูกค้าเมื่อขาย: refused without a customer (`โปรดเลือกลูกค้าก่อนขาย <product>`), recorded with one | `category_customer_test.dart` (local only) | — | |
+| สินค้า | the edit form's ประเภทสินค้า lists the shop's categories from pos-api | `category_customer_test.dart` (local only) | — | |
 | ขายสินค้า | several carts (the cart slots) | — | — | not automated yet |
 | รายการขาย | the list: row numbers, a cancelled bill marked `ยกเลิกแล้ว`, ยอดรวม leaving it out | `selling_test.dart` | `sell_and_bill`, `bill_cancel_return` | |
 | รายการขาย | the date-range dropdown | `navigation_test.dart` (shown to an admin only) | — | choosing a range is not automated yet |

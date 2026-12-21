@@ -2,6 +2,8 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pos/domain/model/category/category.dart';
+import 'package:pos/domain/model/category/category_catalogue.dart';
 import 'package:pos/domain/model/product/product.dart';
 import 'package:pos/presentation/home/main/product_card.dart';
 
@@ -188,5 +190,23 @@ void main() {
     expect(find.text('เพิ่มลงตะกร้า'), findsNothing);
     expect(find.byIcon(Icons.add), findsOneWidget);
     expect(find.text('คงเหลือ 48 ชิ้น'), findsOneWidget);
+  });
+
+  testWidgets('a product in a category of the shop\'s own is tagged with its name',
+      (tester) async {
+    categoryCatalogue.update([
+      Category(
+          id: 'd',
+          name: 'ยาอันตราย',
+          value: 'DANGER',
+          description: '',
+          isDefault: false,
+          requireCustomerOrder: true),
+    ]);
+    addTearDown(() => categoryCatalogue.update(const []));
+
+    await _pump(tester, _item(category: 'danger'));
+
+    expect(find.text('ยาอันตราย'), findsWidgets);
   });
 }

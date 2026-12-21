@@ -8,6 +8,8 @@ import 'package:pos/domain/model/sale/sale.dart';
 import 'package:pos/domain/model/sale/till.dart';
 import 'package:pos/domain/repositories/order_repository.dart';
 import 'package:pos/domain/usecase/order/checkout_sale_use_case.dart';
+import 'package:pos/domain/model/customer/customer.dart';
+import '../../../support/category_rules.dart';
 
 class RecordingOrders implements OrderRepository {
   final gate = Completer<void>();
@@ -38,11 +40,11 @@ class RecordingOrders implements OrderRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-Sale saleWithLine() => Sale()
+Sale saleWithLine({String category = ''}) => Sale()
   ..addLine(ProductUnitItem(
     id: 'product',
     name: 'Product',
-    category: '',
+    category: category,
     status: 'ACTIVE',
     createdDate: '',
     unit: ProductUnit(
@@ -80,7 +82,8 @@ void main() {
     final submitted = till.open;
     final originalId = submitted.id;
     final orders = RecordingOrders();
-    final checkout = CheckoutSaleUseCase(orderRepo: orders);
+    final checkout = CheckoutSaleUseCase(
+        orderRepo: orders, categoryRepo: CategoryRules());
     final pending = checkout(submitted, tendered: 20, type: 'Cash');
     expect(checkout.isSubmitting(submitted), isTrue);
     till.switchTo(1);
@@ -99,7 +102,8 @@ void main() {
     final sale = saleWithLine();
     final id = sale.id;
     final orders = RecordingOrders()..failure = StateError('connection lost');
-    final checkout = CheckoutSaleUseCase(orderRepo: orders);
+    final checkout = CheckoutSaleUseCase(
+        orderRepo: orders, categoryRepo: CategoryRules());
     final pending = checkout(sale, tendered: 20, type: 'Cash');
     orders.gate.complete();
     await expectLater(pending, throwsStateError);
@@ -115,7 +119,8 @@ void main() {
   test('two callers cannot record the same pending Sale', () async {
     final sale = saleWithLine();
     final orders = RecordingOrders();
-    final checkout = CheckoutSaleUseCase(orderRepo: orders);
+    final checkout = CheckoutSaleUseCase(
+        orderRepo: orders, categoryRepo: CategoryRules());
     final pending = checkout(sale, tendered: 20, type: 'Cash');
     expect(await checkout(sale, tendered: 20, type: 'Cash'),
         isA<SaleCheckoutPending>());
@@ -126,7 +131,8 @@ void main() {
 
   test('invalid tender or empty Sale never reaches recording', () async {
     final orders = RecordingOrders();
-    final checkout = CheckoutSaleUseCase(orderRepo: orders);
+    final checkout = CheckoutSaleUseCase(
+        orderRepo: orders, categoryRepo: CategoryRules());
     for (final tender in [1.0, double.nan, double.infinity]) {
       expect(await checkout(saleWithLine(), tendered: tender, type: 'Cash'),
           isA<SaleCheckoutRejected>());
@@ -135,4 +141,72 @@ void main() {
         isA<SaleCheckoutRejected>());
     expect(orders.requests, isEmpty);
   });
+
+  // A category set to ต้องระบุลูกค้าเมื่อขาย (pos-api#58) is sold only to a
+  // named customer.
+  group('a category whose sale needs a customer', () {
+    test('without a customer the sale is refused, naming the product',
+        () async {
+      final orders = RecordingOrders()..gate.complete();
+      final checkout = CheckoutSaleUseCase(
+          orderRepo: orders, categoryRepo: CategoryRules({'DANGER'}));
+      final sale = saleWithLine(category: 'danger');
+
+      final result = await checkout(sale, tendered: 10, type: 'Cash');
+
+      expect(result, isA<SaleCheckoutRejected>());
+      expect((result as SaleCheckoutRejected).message,
+          'โปรดเลือกลูกค้าก่อนขาย Product');
+      expect(orders.requests, isEmpty);
+      expect(sale.isEmpty, isFalse, reason: 'the cart is kept');
+    });
+
+    test('with a customer it is recorded', () async {
+      final orders = RecordingOrders()..gate.complete();
+      final checkout = CheckoutSaleUseCase(
+          orderRepo: orders, categoryRepo: CategoryRules({'DANGER'}));
+      final sale = saleWithLine(category: 'DANGER')
+        ..setCustomer(Customer(
+            id: 'c1',
+            code: 'C1',
+            name: 'สมชาย',
+            address: '',
+            phone: '',
+            email: '',
+            status: 'ACTIVE',
+            type: 'General'));
+
+      final result = await checkout(sale, tendered: 10, type: 'Cash');
+
+      expect(result, isA<SaleCheckoutRecorded>());
+    });
+
+    // Each question may cost a request to pos-api.
+    test('each category is asked about once, however many lines', () async {
+      final orders = RecordingOrders()..gate.complete();
+      final rules = CategoryRules();
+      final checkout =
+          CheckoutSaleUseCase(orderRepo: orders, categoryRepo: rules);
+      final sale = saleWithLine(category: 'Medicine');
+      sale.addLine(_otherProduct(category: 'MEDICINE'));
+
+      await checkout(sale, tendered: 100, type: 'Cash');
+
+      expect(rules.asked, ['Medicine']);
+    });
+  });
+}
+
+ProductUnitItem _otherProduct({required String category}) {
+  final line = saleWithLine(category: category).lines.single.product;
+  return ProductUnitItem(
+    id: 'other',
+    name: 'Other',
+    category: category,
+    status: line.status,
+    createdDate: '',
+    unit: line.unit,
+    prices: line.prices,
+    stocks: line.stocks,
+  );
 }

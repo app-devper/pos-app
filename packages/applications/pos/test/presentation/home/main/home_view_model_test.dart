@@ -69,6 +69,33 @@ class FakeLoginRepository implements LoginRepository {
 }
 
 void main() {
+  group('the shop\'s categories', () {
+    test('are loaded when the home screen opens', () async {
+      var loads = 0;
+      final repo = FakeLoginRepository();
+      final vm = HomeViewModel(
+        getRoleUseCase: GetRoleUseCase(repo),
+        logoutUseCase: LogoutUseCase(repo),
+        refreshCategories: () async => loads++,
+      );
+
+      await vm.loadCategories();
+
+      expect(loads, 1);
+    });
+
+    test('that cannot be loaded leave the screen working', () async {
+      final repo = FakeLoginRepository();
+      final vm = HomeViewModel(
+        getRoleUseCase: GetRoleUseCase(repo),
+        logoutUseCase: LogoutUseCase(repo),
+        refreshCategories: () async => throw Exception('offline'),
+      );
+
+      await expectLater(vm.loadCategories(), completes);
+    });
+  });
+
   test('getRole sets isAdmin true for ADMIN', () async {
     final repo = FakeLoginRepository(role: 'ADMIN');
     final vm = HomeViewModel(
