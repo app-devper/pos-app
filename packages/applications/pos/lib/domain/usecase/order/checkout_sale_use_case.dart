@@ -45,6 +45,10 @@ class CheckoutSaleUseCase {
     if (!tendered.isFinite || !sale.covers(tendered)) {
       return const SaleCheckoutRejected('คุณรับเงินน้อยกว่ายอดราคาสินค้า');
     }
+    final unpriced = _unpricedLine(sale);
+    if (unpriced != null) {
+      return SaleCheckoutRejected('ยังไม่ได้ตั้งราคาขาย $unpriced');
+    }
     // Held from here: the category check awaits, and a second tap meanwhile
     // must not submit the same Sale again.
     _submitting.add(sale);
@@ -60,6 +64,17 @@ class CheckoutSaleUseCase {
     } finally {
       _submitting.remove(sale);
     }
+  }
+
+  /// The first line whose unit has no selling price at all (no price list,
+  /// no lot price), as `<product> (<unit>)`: it would sell at ฿0.00.
+  static String? _unpricedLine(Sale sale) {
+    for (final line in sale.lines) {
+      if (line.priceType.type.isEmpty && line.priceType.price <= 0) {
+        return '${line.product.name} (${line.product.unit.unit})';
+      }
+    }
+    return null;
   }
 
   /// The name of the first line whose category needs a customer, when the

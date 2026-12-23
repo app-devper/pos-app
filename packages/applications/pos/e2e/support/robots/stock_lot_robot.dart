@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 // Project imports:
 import 'package:pos/presentation/product/main/product_detail_widget.dart';
+import 'package:pos/presentation/product/main/product_stock_card.dart';
 import 'package:pos/presentation/product/stock/product_stock_sequence_widget.dart';
 import 'package:pos/presentation/product/stock/product_stock_widget.dart';
 import '../pump.dart';
@@ -41,13 +42,22 @@ class StockLotRobot {
   /// A text anywhere on the detail, such as a lot's price `฿30.00`.
   Finder shows(String text) => _inDetail(find.text(text));
 
-  /// The card's 'เพิ่มสต็อก': [quantity] of lot [lot] expiring [expiry]
-  /// (DD/MM/YYYY), imported today at the unit's price and cost.
+  /// The card's 'เพิ่มสต็อก' (the card of [unit], when the product has
+  /// several): [quantity] of lot [lot] expiring [expiry] (DD/MM/YYYY),
+  /// imported today at the unit's price and cost.
   Future<void> addLot(
       {required int quantity,
       required String lot,
-      required String expiry}) async {
-    await tester.tap(_inDetail(find.widgetWithText(TextButton, 'เพิ่มสต็อก')));
+      required String expiry,
+      String? unit}) async {
+    final card = unit == null
+        ? _detail
+        : find.byWidgetPredicate(
+            (w) => w is ProductStockCard && w.unit.unit == unit);
+    await tester.tap(find
+        .descendant(
+            of: card, matching: find.widgetWithText(TextButton, 'เพิ่มสต็อก'))
+        .hitTestable());
     await tester.pump();
     await pumpUntilFound(tester, _lotDialog.hitTestable());
     await form.enter('จำนวนที่นำเข้า', '$quantity', within: _lotDialog);

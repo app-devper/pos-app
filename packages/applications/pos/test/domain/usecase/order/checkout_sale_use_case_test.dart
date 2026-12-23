@@ -56,7 +56,14 @@ Sale saleWithLine({String category = ''}) => Sale()
         barcode: '111',
         volume: 0,
         volumeUnit: ''),
-    prices: [],
+    prices: [
+      ProductPrice(
+          id: 'price',
+          productId: 'product',
+          unitId: 'unit',
+          customerType: 'General',
+          price: 10),
+    ],
     stocks: [
       ProductStock(
           id: 'stock',
@@ -144,6 +151,49 @@ void main() {
 
   // A category set to ต้องระบุลูกค้าเมื่อขาย (pos-api#58) is sold only to a
   // named customer.
+  // A unit added with no price list (pos-api creates none with it) rang up
+  // at ฿0.00, and the sale went through.
+  test('a line whose unit has no selling price is refused, naming it',
+      () async {
+    final orders = RecordingOrders()..gate.complete();
+    final checkout =
+        CheckoutSaleUseCase(orderRepo: orders, categoryRepo: CategoryRules());
+    final line = saleWithLine().lines.single.product;
+    final sale = Sale()
+      ..addLine(ProductUnitItem(
+        id: line.id,
+        name: 'Product',
+        category: '',
+        status: line.status,
+        createdDate: '',
+        unit: line.unit,
+        prices: const [],
+        stocks: [
+          for (final s in line.stocks)
+            ProductStock(
+                id: s.id,
+                unitId: s.unitId,
+                productId: s.productId,
+                receiveCode: '',
+                sequence: s.sequence,
+                lotNumber: '',
+                costPrice: 5,
+                price: 0,
+                import: s.import,
+                quantity: s.quantity,
+                expireDate: '',
+                importDate: ''),
+        ],
+      ));
+
+    final result = await checkout(sale, tendered: 0, type: 'Cash');
+
+    expect(result, isA<SaleCheckoutRejected>());
+    expect((result as SaleCheckoutRejected).message,
+        'ยังไม่ได้ตั้งราคาขาย Product (TAB)');
+    expect(orders.requests, isEmpty);
+  });
+
   group('a category whose sale needs a customer', () {
     test('without a customer the sale is refused, naming the product',
         () async {
