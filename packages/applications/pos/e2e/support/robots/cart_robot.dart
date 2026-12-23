@@ -152,6 +152,31 @@ class CartRobot {
     await pumpUntilFound(tester, find.text(code).hitTestable());
   }
 
+  /// ข้อมูลลูกค้า → เพิ่มลูกค้า: adds a customer named [name] with
+  /// [phone] on the form over the picker and presses ยืนยัน; returns once
+  /// the form and the picker have closed.
+  Future<void> addCustomer(String name, {required String phone}) async {
+    await tester.tap(find.text('ข้อมูลลูกค้า').hitTestable());
+    await tester.pump();
+    final picker = find.text('เลือกลูกค้า').hitTestable();
+    await pumpUntilFound(tester, picker);
+    await tester.tap(find.text('เพิ่มลูกค้า').hitTestable());
+    await tester.pump();
+    await pumpUntilFound(tester, _customerField('ชื่อลูกค้า'));
+    await tester.enterText(_customerField('ชื่อลูกค้า'), name);
+    await tester.enterText(_customerField('โทรศัพท์'), phone);
+    await tester.pump();
+    await tester.tap(find.text('ยืนยัน').hitTestable());
+    await tester.pump();
+    await pumpUntilGone(tester, find.text('เลือกลูกค้า'),
+        timeout: const Duration(seconds: 30));
+  }
+
+  Finder _customerField(String label) => find
+      .byWidgetPredicate(
+          (w) => w is TextField && w.decoration?.labelText == label)
+      .hitTestable();
+
   // --- Payment --------------------------------------------------------------
 
   /// Presses 'ชำระเงิน (n รายการ)'; picks พร้อมเพย์ when [promptPay] and

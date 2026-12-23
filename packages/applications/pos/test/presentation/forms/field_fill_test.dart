@@ -67,7 +67,7 @@ final _forms = <_Form>[
   (
     name: 'customer add',
     dropdown: true,
-    page: () => CustomerAddPage(onBack: () {}, onAdd: () {}),
+    page: () => CustomerAddPage(onBack: () {}, onAdd: (_) {}),
   ),
   (
     name: 'supplier add',

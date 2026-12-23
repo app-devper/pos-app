@@ -16,7 +16,9 @@ import 'package:pos/presentation/customer/core/customer_form_fields.dart';
 
 class CustomerAddPage extends StatefulWidget {
   final Function() onBack;
-  final Function() onAdd;
+
+  /// Called with the customer the server saved.
+  final void Function(Customer customer) onAdd;
 
   const CustomerAddPage({
     super.key,
@@ -44,7 +46,7 @@ class _CustomerAddPageState extends State<CustomerAddPage> {
     _viewModel = sl<CustomerAddViewModel>();
     _viewModel.state.addListener(_onStateChanged);
     _errors = _viewModel.errors.listen(_showError);
-    _created = _viewModel.created.listen((_) => widget.onAdd());
+    _created = _viewModel.created.listen(widget.onAdd);
   }
 
   void _showError(String message) {

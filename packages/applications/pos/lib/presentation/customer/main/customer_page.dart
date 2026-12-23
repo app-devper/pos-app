@@ -184,7 +184,7 @@ class _CustomerPageState extends State<CustomerPage> {
         onBack: () {
           _show(MainPage());
         },
-        onAdd: () {
+        onAdd: (_) {
           _customers.reload();
           _show(MainPage());
         },
