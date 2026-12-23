@@ -175,4 +175,27 @@ void main() {
     expect(await repo.requireCustomerOrder('TABLET'), isTrue);
     expect(await repo.requireCustomerOrder('OTHER'), isFalse);
   });
+
+  // Signed out while the categories were loading: the old Client's list
+  // must not come back into the catalogue the next one starts from.
+  test('a read that outlives its session leaves the catalogue alone',
+      () async {
+    final catalogue = CategoryCatalogue();
+    final slow = Completer<http.Response>();
+    final client =
+        CustomClient(inner: MockClient((request) async => slow.future));
+    final repo = CategoryRepositoryImpl(
+        posService:
+            PosService(networkConfig: FakeNetworkConfig(), client: client),
+        catalogue: catalogue);
+
+    final read = repo.getCategories();
+    catalogue.forget();
+    slow.complete(
+        http.Response('[$categoryBody]', 200, headers: jsonUtf8Headers));
+    await read;
+
+    expect(catalogue.requiresCustomer('TABLET'), isFalse);
+    expect(catalogue.options.first.type, 'None');
+  });
 }

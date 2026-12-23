@@ -34,13 +34,14 @@ class CategoryRepositoryImpl implements CategoryRepository {
 
   @override
   Future<List<Category>> getCategories() async {
+    final session = catalogue.session;
     final categories = await _categories.refresh(() async {
       final response = await posService.getCategories();
       return (jsonOrThrow(response) as List).toCategoriesDomain();
     });
     // What the cache kept: a read that a write overtook never replaces a
-    // newer one, here as there.
-    catalogue.update(categories);
+    // newer one, here as there. Nor does a read whose session has ended.
+    if (catalogue.session == session) catalogue.update(categories);
     return categories;
   }
 
