@@ -327,9 +327,11 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
     return ListView.builder(
       shrinkWrap: true,
       padding: const EdgeInsets.all(0),
-      itemCount: product.units.length,
-      itemBuilder: (context, index) {
-        final unit = product.units[index];
+      // The first row adds a unit: until 2026-12-23 nothing in the app did.
+      itemCount: product.units.length + 1,
+      itemBuilder: (context, row) {
+        if (row == 0) return _addUnitRow(context, product);
+        final unit = product.units[row - 1];
         return Card(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.card),
@@ -352,7 +354,8 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
                     const SizedBox(width: 4.0),
                     InkWell(
                       onTap: () {
-                        _showEditUnitDialog(context, unit: unit);
+                        _showEditUnitDialog(context,
+                            product: product, unit: unit);
                       },
                       child: Text(
                         'แก้ไข',
@@ -635,15 +638,41 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
 
   void _showEditUnitDialog(
     BuildContext context, {
+    required Product product,
     required ProductUnit unit,
   }) {
     ProductUnitWidget.show(
       context,
       productId: unit.productId,
       unit: unit,
+      // pos-api's rules (product.go UpdateProductUnitById): it answered a
+      // change to either in English, after the form had let it be typed.
+      isMain: unit.unit == product.unit,
+      sizeFixed: product.getProductStocksUnit(unit.id).isNotEmpty,
       onComplete: (unit) {
         widget.onEdit();
       },
+    );
+  }
+
+  Widget _addUnitRow(BuildContext context, Product product) {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: TextButton(
+        onPressed: () => ProductUnitWidget.show(
+          context,
+          productId: product.id,
+          onComplete: (_) => widget.onEdit(),
+        ),
+        child: Text(
+          'เพิ่มหน่วยนับ',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.primary,
+            fontSize: 16.0,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
     );
   }
 

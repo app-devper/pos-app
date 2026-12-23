@@ -100,6 +100,10 @@ but some change what a sighted user sees:
 | 38 | same: ปรับจำนวนคงเหลือ took 3 digits and dropped the rest without a word, so 1200 typed was saved as 120 (a lot is received up to 9999) | it takes 4 digits, as the lot form does | `product_stock_dialogs_test.dart` "takes as many digits as a lot can be received with" |
 | 39 | same: จัดเรียงสต็อก named a lot only by its import date and what it held, so two lots received the same day differed by their quantity alone; its prices read `Cost:` / `Price:` | each row starts `ล็อต <number> ·`; `ต้นทุน ฿… · ราคาขาย ฿…` | `product_stock_dialogs_test.dart`; `stock_lots_test.dart` |
 | 40 | same: จัดเรียงสต็อก sorted and reordered the stock tab's own list, so the tab could show an order that was never saved | it works on a copy | `product_stock_dialogs_test.dart` "leaves the stock tab's own list as it was" |
+| 41 | found writing `units_test.dart`: no screen added a unit. The unit form could, but only the units tab's แก้ไข opened it, on a unit that already existed (since the first commit) | the หน่วยนับ tab has `เพิ่มหน่วยนับ` | `units_test.dart` |
+| 42 | same: the form sent a new unit's selling price as 0, and pos-api refuses that as missing (`CreateProductUnit.Price … required`), so a unit could not have been added even from there | the add form asks for ราคาขายต่อหน่วย; pos-api creates the unit and its ลูกค้าทั่วไป price in one transaction | `product_unit_widget_test.dart` "a new unit is saved with its selling price"; `units_test.dart` |
+| 43 | same: a line whose unit has no price at all (no price list, no lot price) rang up at ฿0.00 and the sale was recorded; so did a ลูกค้าทั่วไป sale of a product priced only by its lots | checkout refuses it: `ยังไม่ได้ตั้งราคาขาย <product> (<unit>)` | `checkout_sale_use_case_test.dart` "a line whose unit has no selling price is refused, naming it" |
+| 44 | same: the main unit's name, and the size of a unit holding stock, could be typed over; pos-api then refused in English (`the main Unit of a Product keeps its name and size…`, `a Unit that has Stock keeps its size`) | the form makes them read-only and hides the main unit's delete. pos-api also fixes the size of a unit with lots in another branch, or with an oversold bill still standing, which the app cannot see: those still get the English refusal (question 7) | `product_unit_widget_test.dart`; `units_test.dart` |
 
 ## What remains, most serious first
 
@@ -157,7 +161,7 @@ From the coverage table in [e2e.md](e2e.md#2-coverage): each could be driven
 toggle on a cart line; adding a customer from the cart; the compliance info
 dialog (patient, prescriber, pharmacist); several carts; choosing a bills
 date range; a bill line's sales history page and its open-product link; the
-units dialog; a customer's purchase history tab; adding a supplier from a receipt;
+a customer's purchase history tab; adding a supplier from a receipt;
 deleting a receipt line; filling and saving the product form's drug
 section (ข้อมูลยา).
 
@@ -276,6 +280,21 @@ These may be intended. Each needs a decision rather than a fix.
    made at the till showed only under `All`. It now keeps every bill that is
    not `Online`; `selling_test.dart` "a PromptPay sale …" asserts both bills
    under หน้าร้าน and neither under ออนไลน์.
+5. **A product's หมด / ใกล้หมด and the stock sort add up every unit.**
+   pos-api keeps each unit's stock apart and converts none
+   (`docs/business-logic/02-product-and-inventory.md`, Multi-Unit Logic), but
+   the product list's cue, its stock filter and sort, and the selling grid's
+   figures sum the quantities of all units: 0 pieces and 5 boxes is "in
+   stock", and 3 pieces and 2 boxes count as 5. Which unit should
+   `minStock` and the cues read?
+6. **pos-api lets two units share a barcode.** The business rules call a
+   duplicate barcode an error, but `product_units` has no unique index and
+   the create checks nothing; a scan then finds whichever comes first.
+7. **pos-api's rule errors reach the cashier in English.** Every rule it
+   refuses with (`ErrUnitSizeFixed`, `ErrUnitInUse`, `ErrReceiveLocked`, …;
+   17 in `app/data/repositories`) is an English sentence, and the app shows
+   it as it comes with the generic `PD-400-002`. Translating them needs a code
+   per rule from pos-api and the app's Thai text for each.
 
 ## Screens with no way in from the UI
 

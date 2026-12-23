@@ -98,7 +98,7 @@ listed under "Features no automated test drives yet" in
 | สินค้า | import from CSV | — | — | cannot be automated: the OS file dialog |
 | สินค้า | ข้อมูลทั่วไป: edit (rename) | `product_edit_test.dart` | `product_edit` | |
 | สินค้า | delete a product, the stock question | `product_edit_test.dart` | `product_add_delete` | |
-| สินค้า | หน่วยนับ: the unit dialog | — | — | not automated yet |
+| สินค้า | หน่วยนับ: add a unit with its price (`เพิ่มหน่วยนับ`), its stock, sold by its barcode; the main unit's name and size fixed | `units_test.dart` | — | widget: `product_unit_widget_test.dart` |
 | สินค้า | ราคา: add and change a price (price dialog) | `product_edit_test.dart` | — | |
 | สินค้า | ข้อมูลยา: the product form's drug section (registration numbers, generic name, drug type, dosage form) | — | — | not automated yet: no test fills or saves it; widget: the sweep lays out the product form with it and the walk checks its controls (`main_screens.dart` "the product edit form") |
 | สินค้า | สต็อก: add a lot (lot form) | `stock_lots_test.dart` | — | |

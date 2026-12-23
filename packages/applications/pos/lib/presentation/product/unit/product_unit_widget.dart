@@ -35,11 +35,20 @@ class ProductUnitWidget extends StatefulWidget {
   final ProductUnit? unit;
   final Function(ProductUnit) onComplete;
 
+  /// The Product's main Unit: pos-api keeps its name and size, and never
+  /// removes it.
+  final bool isMain;
+
+  /// The Unit holds Stock, counted in its size: pos-api keeps the size.
+  final bool sizeFixed;
+
   const ProductUnitWidget({
     super.key,
     required this.productId,
     this.unit,
     required this.onComplete,
+    this.isMain = false,
+    this.sizeFixed = false,
   });
 
   /// Opens the form as a dialog. A tap on the barrier does not close it: the
@@ -49,6 +58,8 @@ class ProductUnitWidget extends StatefulWidget {
     required String productId,
     required Function(ProductUnit) onComplete,
     ProductUnit? unit,
+    bool isMain = false,
+    bool sizeFixed = false,
   }) {
     showCenterDialog(
       context: context,
@@ -57,6 +68,8 @@ class ProductUnitWidget extends StatefulWidget {
         productId: productId,
         unit: unit,
         onComplete: onComplete,
+        isMain: isMain,
+        sizeFixed: sizeFixed,
       ),
     );
   }
@@ -73,6 +86,10 @@ class _ProductUnitWidgetState extends State<ProductUnitWidget> {
   final _costPriceController = TextEditingController();
   final _volumeController = TextEditingController();
   final _barcodeController = TextEditingController();
+
+  /// A new Unit's General price. pos-api creates it with the Unit, in one
+  /// transaction, and refuses a Unit without one: the form sent none.
+  final _priceController = TextEditingController();
 
   String _volumeUnit = 'ml';
 
@@ -133,12 +150,15 @@ class _ProductUnitWidgetState extends State<ProductUnitWidget> {
     _costPriceController.dispose();
     _barcodeController.dispose();
     _volumeController.dispose();
+    _priceController.dispose();
     super.dispose();
   }
 
   void _save() {
     final volume = _volumeController.text.trim();
+    final adding = widget.unit == null;
     final param = ProductUnitParam(
+      price: adding ? double.parse(_priceController.text.trim()) : 0,
       unit: _unitController.text.trim(),
       size: int.parse(_sizeController.text.trim()),
       costPrice: double.parse(_costPriceController.text.trim()),
@@ -155,6 +175,9 @@ class _ProductUnitWidgetState extends State<ProductUnitWidget> {
     }
   }
 
+  bool get _sizeFixed =>
+      widget.isMain || widget.sizeFixed || widget.unit?.size == 1;
+
   @override
   Widget build(BuildContext context) {
     final unit = widget.unit;
@@ -164,7 +187,9 @@ class _ProductUnitWidgetState extends State<ProductUnitWidget> {
       onAction: _save,
       onBack: () => Navigator.of(context).pop(),
       formKey: _formKey,
-      danger: unit != null && unit.size != 1 ? _buildDelete(unit) : null,
+      danger: unit != null && unit.size != 1 && !widget.isMain
+          ? _buildDelete(unit)
+          : null,
       children: [
         Text(
           'โปรดระบุข้อมูลหน่วยนับของสินค้า',
@@ -183,6 +208,7 @@ class _ProductUnitWidgetState extends State<ProductUnitWidget> {
       TextFormField(
         inputFormatters: [LengthLimitingTextInputFormatter(_unitNameMaxLength)],
         controller: _unitController,
+        readOnly: widget.isMain,
         keyboardType: TextInputType.text,
         textInputAction: TextInputAction.next,
         decoration: appFieldDecoration(
@@ -198,7 +224,7 @@ class _ProductUnitWidgetState extends State<ProductUnitWidget> {
           ...wholeNumberFormatters,
         ],
         controller: _sizeController,
-        readOnly: widget.unit != null && widget.unit!.size == 1,
+        readOnly: _sizeFixed,
         keyboardType: TextInputType.number,
         textInputAction: TextInputAction.next,
         decoration: appFieldDecoration(context, label: 'ขนาดบรรจุ'),
@@ -221,6 +247,23 @@ class _ProductUnitWidgetState extends State<ProductUnitWidget> {
         validator: (value) =>
             FormValidators.money(value, label: 'ราคาทุนต่อหน่วย'),
       ),
+      if (widget.unit == null)
+        TextFormField(
+          inputFormatters: [
+            LengthLimitingTextInputFormatter(_moneyMaxLength),
+            ...moneyInputFormatters,
+          ],
+          controller: _priceController,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          textInputAction: TextInputAction.next,
+          decoration: appFieldDecoration(
+            context,
+            label: 'ราคาขายต่อหน่วย',
+            hint: 'ราคาลูกค้าทั่วไป',
+          ),
+          validator: (value) =>
+              FormValidators.money(value, label: 'ราคาขายต่อหน่วย'),
+        ),
       TextFormField(
         inputFormatters: [
           LengthLimitingTextInputFormatter(_moneyMaxLength),
