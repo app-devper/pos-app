@@ -114,9 +114,9 @@ listed under "Features no automated test drives yet" in
 | จัดการ | จัดการผู้ใช้งาน | — | `navigation` (tile shown) | cannot be automated here: UM's own screens |
 | จัดการ | Goods Receipt: list, new, supplier, a line through the product picker, import | `stock_in_test.dart` | `receive_stock` | |
 | จัดการ | Goods Receipt: the receipt line dialog `เพิ่มรายการรับสินค้า` (product through the picker, quantity, lot, expiry) | `stock_in_test.dart` (through `ReceiveRobot`) | `receive_stock` | widget: `receive_item_dialog_test.dart`, the sweep and walk |
-| จัดการ | Goods Receipt: add a supplier from the receipt | — | — | not automated yet |
+| จัดการ | Goods Receipt: add a supplier from the receipt | `receipt_lines_test.dart` (local only: pos-api keeps a deleted supplier, marked INACTIVE) | — | the receipt still needs the new supplier picked from the dropdown ([finding 46](e2e-findings.md)) |
 | จัดการ | Goods Receipt: delete a draft | `stock_in_test.dart` | — | |
-| จัดการ | Goods Receipt: delete a line | — | — | not automated yet |
+| จัดการ | Goods Receipt: delete a line | `receipt_lines_test.dart` | — | |
 | จัดการ | นับสต็อก: list, new count, detail naming the product | `stock_count_test.dart` | `stock_count` | |
 | จัดการ | นับสต็อก: an empty count refused | `stock_count_test.dart` | — | |
 | จัดการ | ประเภทสินค้า: add (with ต้องระบุลูกค้าเมื่อขาย), list, rename, delete | `manage_lists_test.dart` (local only) | — | |

@@ -105,6 +105,7 @@ but some change what a sighted user sees:
 | 43 | same: a line whose unit has no price at all (no price list, no lot price) rang up at ฿0.00 and the sale was recorded; so did a ลูกค้าทั่วไป sale of a product priced only by its lots | checkout refuses it: `ยังไม่ได้ตั้งราคาขาย <product> (<unit>)` | `checkout_sale_use_case_test.dart` "a line whose unit has no selling price is refused, naming it" |
 | 44 | same: the main unit's name, and the size of a unit holding stock, could be typed over; pos-api then refused in English (`the main Unit of a Product keeps its name and size…`, `a Unit that has Stock keeps its size`) | the form makes them read-only and hides the main unit's delete. pos-api also fixes the size of a unit with lots in another branch, or with an oversold bill still standing, which the app cannot see: those still get the English refusal (question 7) | `product_unit_widget_test.dart`; `units_test.dart` |
 | 45 | found writing `cart_customer_test.dart`: a customer added from the cart (ข้อมูลลูกค้า → เพิ่มลูกค้า) was saved, but the picker stayed open and the cart had no customer: the cashier had to find the new customer in the list and pick them | the customer just added goes on the cart and the picker closes with the form | `cart_add_customer_test.dart`; `cart_customer_test.dart` |
+| 46 | seen writing `receipt_lines_test.dart`: a supplier added from a new receipt's picker is offered on return, but the receipt does not pick them; the add page stays open for the next supplier, so it is closed by hand and the new one chosen from the dropdown. Unlike the cart (45), no wrong record follows, only two more taps | left as it is: the add page is the shared one under จัดการ, made to add several in a row | `receipt_lines_test.dart` |
 
 ## What remains, most serious first
 
@@ -162,8 +163,7 @@ From the coverage table in [e2e.md](e2e.md#2-coverage): each could be driven
 toggle on a cart line; the compliance info
 dialog (patient, prescriber, pharmacist); several carts; choosing a bills
 date range; a bill line's sales history page and its open-product link;
-a customer's purchase history tab; adding a supplier from a receipt;
-deleting a receipt line; filling and saving the product form's drug
+a customer's purchase history tab; filling and saving the product form's drug
 section (ข้อมูลยา).
 
 ## The findings in detail

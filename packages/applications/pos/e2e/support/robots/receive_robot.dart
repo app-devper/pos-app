@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:common/widgets/loading_dialog.dart';
 import 'package:design_system/widgets/title_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,6 +42,7 @@ final _importButton = find.byKey(const Key('import-receive'));
 final _importedMarker = find.byKey(const Key('receive-imported'));
 final _itemDialog = find.byType(ReceiveItemDialog);
 final _deleteButton = find.byKey(const Key('delete-receive'));
+final _saving = find.byType(LoadingDialog);
 
 /// One line of a receipt.
 class ReceiptItem {
@@ -213,13 +215,35 @@ class ReceiveRobot {
 
   /// The receipt line for [item]: its product, quantity and unit cost (shown
   /// as `Name: <product>` and `Quantity: <n> Cost: <cost>`).
-  Finder itemRow(ReceiptItem item) => find
-      .byWidgetPredicate((w) =>
-          w is ReceiveLineTile &&
-          w.line.product?.name == item.productName &&
-          w.line.quantity == item.quantity &&
-          _money(w.line.costPrice) == _money(item.cost))
-      .hitTestable();
+  Finder itemRow(ReceiptItem item) => _line(item).hitTestable();
+
+  /// Whether [item]'s line is on the page, on screen or scrolled out of
+  /// view.
+  bool isOnPage(ReceiptItem item) => _line(item).evaluate().isNotEmpty;
+
+  /// [item]'s line, on screen or scrolled out of view.
+  Finder _line(ReceiptItem item) => find.byWidgetPredicate((w) =>
+      w is ReceiveLineTile &&
+      w.line.product?.name == item.productName &&
+      w.line.quantity == item.quantity &&
+      _money(w.line.costPrice) == _money(item.cost));
+
+  /// The bin on [item]'s line and its confirm; returns once the save is
+  /// done and the line is no longer on the page, even below the fold.
+  Future<void> deleteItem(ReceiptItem item) async {
+    final bin = find.descendant(
+        of: _line(item), matching: find.byIcon(Icons.delete));
+    await shell.waitForSnackbarToClose();
+    await tester.ensureVisible(bin);
+    await tester.pump();
+    await tester.tap(bin.hitTestable());
+    await tester.pump();
+    await shell.confirm();
+    await pumpUntilGone(tester, _line(item),
+        timeout: const Duration(seconds: 30));
+    await pumpUntilGone(tester, _saving);
+    await shell.expectScreenWithoutError(_addItemButton);
+  }
 
   /// 'นำเข้าสต็อก' and its confirm; returns once the page says it imported.
   Future<void> import() async {
