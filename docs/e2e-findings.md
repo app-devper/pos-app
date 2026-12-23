@@ -96,6 +96,10 @@ but some change what a sighted user sees:
 | 34 | found by `manage_lists_test.dart`: a deleted supplier stayed in the suppliers list and in a receipt's supplier picker (pos-api's delete only marks it `INACTIVE` and keeps listing it) | the app leaves deleted suppliers out, and a receipt keeps its stored one | `manage_lists_test.dart` "a supplier is added, listed, changed and deleted" (the list); `receive_manage_view_model_test.dart` "deleted suppliers on the picker"; `supplier_test.dart`, `supplier_mapper_test.dart`, `suppliers_view_model_test.dart` |
 | 35 | found in review of #34: the shop's own profile (ร้านค้าของฉัน, stored in pos-api's suppliers collection by its clientId) was listed as a supplier, to pick on a receipt, edit and delete | app-devper/pos-api#58 (`GET /suppliers` leaves it out) | pos-api `supplier_list_mongo_test.go` |
 | 36 | after #33: products still chose from the 9 categories built into the app, so a category added under ประเภทสินค้า could not be given to a product, and ต้องระบุลูกค้าเมื่อขาย was checked by nothing at checkout | app-devper/pos-api#59 (a Client with no categories gets the 9 built-in ones); the app's product forms, list, detail and selling grid use the server's categories (built-in ones when it cannot be reached), and checkout refuses a sale with no customer when a line's category needs one | `category_customer_test.dart`; `checkout_sale_use_case_test.dart` "a category whose sale needs a customer"; `category_catalogue_test.dart`; pos-api `category_mongo_test.go` |
+| 37 | found by `stock_lots_test.dart`, the first test to drive the stock tab's lots: ปรับจำนวนคงเหลือ confirmed with nothing typed set the lot to 0 | nothing typed sends nothing | `product_stock_dialogs_test.dart` "confirming with nothing typed changes nothing" |
+| 38 | same: ปรับจำนวนคงเหลือ took 3 digits and dropped the rest without a word, so 1200 typed was saved as 120 (a lot is received up to 9999) | it takes 4 digits, as the lot form does | `product_stock_dialogs_test.dart` "takes as many digits as a lot can be received with" |
+| 39 | same: จัดเรียงสต็อก named a lot only by its import date and what it held, so two lots received the same day differed by their quantity alone; its prices read `Cost:` / `Price:` | each row starts `ล็อต <number> ·`; `ต้นทุน ฿… · ราคาขาย ฿…` | `product_stock_dialogs_test.dart`; `stock_lots_test.dart` |
+| 40 | same: จัดเรียงสต็อก sorted and reordered the stock tab's own list, so the tab could show an order that was never saved | it works on a copy | `product_stock_dialogs_test.dart` "leaves the stock tab's own list as it was" |
 
 ## What remains, most serious first
 
@@ -151,11 +155,9 @@ The screens with no way in are walked and laid out by the widget tests
 From the coverage table in [e2e.md](e2e.md#2-coverage): each could be driven
 (none needs a camera, file dialog or passkey), and none is yet: the oversell
 toggle on a cart line; adding a customer from the cart; the compliance info
-dialog (needs a category with `requireCustomerOrder`, set on
-จัดการ → ประเภทสินค้า); several carts; choosing a bills date range;
-a bill line's sales history page and its open-product link; the units
-dialog; adding, editing, setting on hand and ordering lots on the stock tab;
-a customer's purchase history tab; adding a supplier from a receipt;
+dialog (patient, prescriber, pharmacist); several carts; choosing a bills
+date range; a bill line's sales history page and its open-product link; the
+units dialog; a customer's purchase history tab; adding a supplier from a receipt;
 deleting a receipt line; filling and saving the product form's drug
 section (ข้อมูลยา).
 
@@ -241,6 +243,10 @@ The paused Edge run also found that on the web, after paying, the focus stayed
 on the page instead of the search field, so the next scan went nowhere. Fixed
 2026-11-26: the field takes the focus after each sale on every platform
 (`cart_page_sale_test.dart`; `sell_and_bill` checks it on the web).
+
+Seen and left as it is: the lot form keeps 20 characters of a lot number
+(a GS1 lot's longest) and drops the rest as it is typed, while a receipt line
+and the lot edit page take any length. `stock_lots_test.dart` uses a 19-character lot.
 
 ## Questions for the owner
 

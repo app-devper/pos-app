@@ -73,8 +73,9 @@ class _ProductStockSequenceWidgetState
     _viewModel.state.addListener(_onStateChanged);
     _errors = _viewModel.errors.listen(_showError);
     _updated = _viewModel.completed.listen(_onUpdated);
-    _items = widget.stocks;
-    _items.sort((a, b) => a.sequence.compareTo(b.sequence));
+    // A copy: the stock tab's own list keeps its order until one is saved.
+    _items = List.of(widget.stocks)
+      ..sort((a, b) => a.sequence.compareTo(b.sequence));
     super.initState();
   }
 
@@ -147,8 +148,7 @@ class _ProductStockSequenceWidgetState
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  title: Text(
-                      "สต็อกเมื่อวันที่ ${_items[index].importDate.formatDate()} (คงเหลือ ${_items[index].quantity} ${widget.unit})"),
+                  title: Text(_title(_items[index])),
                   subtitle: _getSubtitle(_items[index], widget.unit),
                 ),
                 const Divider(height: 1),
@@ -168,20 +168,26 @@ class _ProductStockSequenceWidgetState
     );
   }
 
+  /// The lot by its number, when it has one: lots received the same day
+  /// share their date.
+  String _title(ProductStock stock) {
+    final lot = stock.lotNumber.trim();
+    final received = 'สต็อกเมื่อวันที่ ${stock.importDate.formatDate()} '
+        '(คงเหลือ ${stock.quantity} ${widget.unit})';
+    return lot.isEmpty ? received : 'ล็อต $lot · $received';
+  }
+
   Text _getSubtitle(ProductStock stock, String unit) {
     final style =
         TextStyle(color: AppColors.of(context).textSecondary, fontSize: 14);
-    if (stock.costPrice > 0 && stock.price > 0) {
-      return Text(
-          'Cost: ฿${formatDouble(stock.costPrice)}, Price: ฿${formatDouble(stock.price)}',
-          style: style);
-    } else if (stock.costPrice > 0) {
-      return Text('Cost: ฿${formatDouble(stock.costPrice)}', style: style);
-    } else if (stock.price > 0) {
-      return Text('Price: ฿${formatDouble(stock.price)}', style: style);
-    } else {
+    final figures = [
+      if (stock.costPrice > 0) 'ต้นทุน ฿${formatDouble(stock.costPrice)}',
+      if (stock.price > 0) 'ราคาขาย ฿${formatDouble(stock.price)}',
+    ];
+    if (figures.isEmpty) {
       return Text('จำนวนที่นำเข้า: ${stock.import} $unit', style: style);
     }
+    return Text(figures.join(' · '), style: style);
   }
 
   UpdateProductStockSequenceParam _getUpdateProductStockSequenceParam() {
