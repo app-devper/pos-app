@@ -116,7 +116,8 @@ class _ProductStockQuantityWidgetState
         Flexible(
           child: DecimalInput(
             isShowDot: false,
-            maxLength: 3,
+            // As many digits as a lot can be received with (the lot form).
+            maxLength: 4,
             title: "จำนวนคงเหลือ",
             onChange: (value) {
               number = value;
@@ -131,12 +132,13 @@ class _ProductStockQuantityWidgetState
     );
   }
 
+  /// Nothing typed sends nothing: it used to set the lot to 0.
   void _updateProductStockQuantity() {
+    final quantity = int.tryParse(number);
+    if (quantity == null) return;
     _viewModel.run(() => _productRepo.updateProductStockQuantityById(
           widget.stock.id,
-          UpdateProductStockQuantityParam(
-            quantity: number.isNotEmpty ? int.parse(number) : 0,
-          ),
+          UpdateProductStockQuantityParam(quantity: quantity),
         ));
   }
 }

@@ -101,10 +101,10 @@ listed under "Features no automated test drives yet" in
 | สินค้า | หน่วยนับ: the unit dialog | — | — | not automated yet |
 | สินค้า | ราคา: add and change a price (price dialog) | `product_edit_test.dart` | — | |
 | สินค้า | ข้อมูลยา: the product form's drug section (registration numbers, generic name, drug type, dosage form) | — | — | not automated yet: no test fills or saves it; widget: the sweep lays out the product form with it and the walk checks its controls (`main_screens.dart` "the product edit form") |
-| สินค้า | สต็อก: add a lot (lot form) | — | — | not automated yet (lots come in through receipts, above); widget: the walk |
-| สินค้า | สต็อก: edit a lot | — | — | not automated yet |
-| สินค้า | สต็อก: set on hand (`ปรับจำนวนคงเหลือ`) | — | — | not automated yet; widget: the sweep and walk |
-| สินค้า | สต็อก: lot order (sequence dialog) | — | — | not automated yet |
+| สินค้า | สต็อก: add a lot (lot form) | `stock_lots_test.dart` | — | |
+| สินค้า | สต็อก: edit a lot (its price), delete an empty lot | `stock_lots_test.dart` | — | |
+| สินค้า | สต็อก: set on hand (`ปรับจำนวนคงเหลือ`) | `stock_lots_test.dart` | — | widget: `product_stock_dialogs_test.dart`, the sweep and walk |
+| สินค้า | สต็อก: lot order (sequence dialog) | `stock_lots_test.dart` | — | widget: `product_stock_dialogs_test.dart` |
 | สินค้า | สต็อก: delete a stock row | `product_edit_test.dart` | — | |
 | สินค้า | สต็อก: stock adjustment dialog | `stock_in_test.dart`, `product_edit_test.dart` | `stock_adjust` | |
 | สินค้า | ประวัติ and ปรับสต็อก tabs | `stock_in_test.dart`, `stock_count_test.dart` | `stock_adjust` | |
