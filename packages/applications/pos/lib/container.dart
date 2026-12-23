@@ -1,10 +1,12 @@
 // Package imports:
 import 'package:common/injection.dart';
+import 'package:um/data/datasource/session/app_session.dart';
 
 // Project imports:
 import 'package:pos/data/datasource/network/pos_service.dart';
 import 'package:pos/data/repositories/category_repository_impl.dart';
 import 'package:pos/data/repositories/cached_list.dart';
+import 'package:pos/domain/model/category/category_catalogue.dart';
 import 'package:pos/domain/model/product/product.dart';
 import 'package:pos/data/repositories/customer_repository_impl.dart';
 import 'package:pos/data/repositories/order_repository_impl.dart';
@@ -64,6 +66,8 @@ final sl = getIt();
 
 // Dependency injection
 Future<void> initPos() async {
+  sl<AppSession>().ended.listen((_) => _forgetSession());
+
   // ViewModel
 
   sl.registerFactory(
@@ -75,7 +79,7 @@ Future<void> initPos() async {
     ),
   );
 
-  sl.registerSingleton(Till());
+  sl.registerLazySingleton(() => Till());
 
   sl.registerFactory(
     () => CartViewModel(
@@ -327,4 +331,24 @@ Future<void> initPos() async {
       client: sl(),
     ),
   );
+}
+
+/// What a session loaded belongs to its Client. When it ends, the open
+/// sale, every cached list and the categories go with it, so whoever signs
+/// in next starts from the server.
+void _forgetSession() {
+  categoryCatalogue.forget();
+  // The cache's users first, then the cache.
+  sl.resetLazySingleton<CheckoutSaleUseCase>();
+  sl.resetLazySingleton<ProductRepository>();
+  sl.resetLazySingleton<OrderRepository>();
+  sl.resetLazySingleton<CategoryRepository>();
+  sl.resetLazySingleton<CustomerRepository>();
+  sl.resetLazySingleton<SupplierRepository>();
+  sl.resetLazySingleton<ReceiveRepository>();
+  sl.resetLazySingleton<StockAdjustmentRepository>();
+  sl.resetLazySingleton<StockCountRepository>();
+  sl.resetLazySingleton<ProductReturnRepository>();
+  sl.resetLazySingleton<CachedList<Product>>();
+  sl.resetLazySingleton<Till>();
 }
