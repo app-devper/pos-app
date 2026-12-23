@@ -46,7 +46,7 @@ void main() {
     final customers = _Customers();
     sl.registerFactory(() => CustomerSearchViewModel(customerRepo: customers));
     await tester.pumpWidget(formPageApp(
-        Scaffold(body: CustomerSearch(onSelected: (_) {}, onRefresh: (_) {}))));
+        Scaffold(body: CustomerSearch(onSelected: (_) {}))));
     await tester.pump();
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsNothing);

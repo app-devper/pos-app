@@ -73,7 +73,7 @@ listed under "Features no automated test drives yet" in
 | ขายสินค้า | the line's + and − | — | `sell_and_bill` (the product tapped twice) | widget: `cart_order_item_layout_test.dart` taps each button |
 | ขายสินค้า | oversell toggle on a line | — | — | not automated yet; widget: its name and tap (`cart_order_item_layout_test.dart`) |
 | ขายสินค้า | choose a customer for the sale, take it off | `selling_test.dart` | `customer` | |
-| ขายสินค้า | add a customer from the cart (customer add dialog) | — | — | not automated yet |
+| ขายสินค้า | add a customer from the cart (customer add dialog) | `cart_customer_test.dart` (local only: pos-api keeps a removed customer, archived) | — | widget: `cart_add_customer_test.dart` |
 | ขายสินค้า | compliance info dialog (patient, prescriber, pharmacist) | — | — | not automated yet. It is opened by hand and tied to no category: what a category requires is a customer (the row below) |
 | ขายสินค้า | payment: exact cash | `selling_test.dart` | `sell_and_bill`, `bill_cancel_return` | |
 | ขายสินค้า | payment: a short payment refused | `selling_test.dart` | — | |

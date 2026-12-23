@@ -53,7 +53,6 @@ class _CartPageState extends State<CartPage> with WidgetsBindingObserver {
   late StreamSubscription<OrderResult> _orderPlaced;
 
   List<OrderItem> _orderItems = [];
-  Function refreshCustomer = () {};
 
   DateTime currentDate = getCurrentDate();
 
@@ -383,27 +382,24 @@ class _CartPageState extends State<CartPage> with WidgetsBindingObserver {
   void _showCustomerDialog() {
     showRightDialog(
       context,
-      builder: (context) => Column(
+      builder: (pickerContext) => Column(
         children: [
           TitleBar(
             title: "เลือกลูกค้า",
             onBack: () {
-              Navigator.pop(context);
+              Navigator.pop(pickerContext);
             },
             action: "เพิ่มลูกค้า",
             onAction: () {
-              _showAddCustomerDialog();
+              _showAddCustomerDialog(pickerContext);
             },
           ),
           const Divider(height: 1),
           Expanded(
             child: CustomerSearch(
-              onRefresh: (func) {
-                refreshCustomer = func;
-              },
               onSelected: (Customer customer) {
                 _viewModel.setCustomer(customer);
-                Navigator.pop(context);
+                Navigator.pop(pickerContext);
               },
             ),
           )
@@ -449,14 +445,17 @@ class _CartPageState extends State<CartPage> with WidgetsBindingObserver {
     );
   }
 
-  void _showAddCustomerDialog() {
+  /// The customer added here is the one the sale is for: it goes on the
+  /// cart and the picker ([pickerContext]) closes with the form.
+  void _showAddCustomerDialog(BuildContext pickerContext) {
     showCenterDialog(
       context: context,
-      builder: (context) => CustomerAddPage(onBack: () {
-        Navigator.pop(context);
-      }, onAdd: () {
-        Navigator.pop(context);
-        refreshCustomer();
+      builder: (formContext) => CustomerAddPage(onBack: () {
+        Navigator.pop(formContext);
+      }, onAdd: (customer) {
+        Navigator.pop(formContext);
+        Navigator.pop(pickerContext);
+        _viewModel.setCustomer(customer);
       }),
     );
   }

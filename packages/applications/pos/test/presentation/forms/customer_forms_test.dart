@@ -71,7 +71,7 @@ void main() {
   tearDown(() async => sl.reset());
 
   Widget addPage({double textScale = 1}) =>
-      formApp(CustomerAddPage(onBack: () {}, onAdd: () {}),
+      formApp(CustomerAddPage(onBack: () {}, onAdd: (_) {}),
           textScale: textScale);
 
   Widget editPage({double textScale = 1}) => formApp(

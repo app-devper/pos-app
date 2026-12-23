@@ -104,6 +104,7 @@ but some change what a sighted user sees:
 | 42 | same: the form sent a new unit's selling price as 0, and pos-api refuses that as missing (`CreateProductUnit.Price … required`), so a unit could not have been added even from there | the add form asks for ราคาขายต่อหน่วย; pos-api creates the unit and its ลูกค้าทั่วไป price in one transaction | `product_unit_widget_test.dart` "a new unit is saved with its selling price"; `units_test.dart` |
 | 43 | same: a line whose unit has no price at all (no price list, no lot price) rang up at ฿0.00 and the sale was recorded; so did a ลูกค้าทั่วไป sale of a product priced only by its lots | checkout refuses it: `ยังไม่ได้ตั้งราคาขาย <product> (<unit>)` | `checkout_sale_use_case_test.dart` "a line whose unit has no selling price is refused, naming it" |
 | 44 | same: the main unit's name, and the size of a unit holding stock, could be typed over; pos-api then refused in English (`the main Unit of a Product keeps its name and size…`, `a Unit that has Stock keeps its size`) | the form makes them read-only and hides the main unit's delete. pos-api also fixes the size of a unit with lots in another branch, or with an oversold bill still standing, which the app cannot see: those still get the English refusal (question 7) | `product_unit_widget_test.dart`; `units_test.dart` |
+| 45 | found writing `cart_customer_test.dart`: a customer added from the cart (ข้อมูลลูกค้า → เพิ่มลูกค้า) was saved, but the picker stayed open and the cart had no customer: the cashier had to find the new customer in the list and pick them | the customer just added goes on the cart and the picker closes with the form | `cart_add_customer_test.dart`; `cart_customer_test.dart` |
 
 ## What remains, most serious first
 
@@ -158,9 +159,9 @@ The screens with no way in are walked and laid out by the widget tests
 
 From the coverage table in [e2e.md](e2e.md#2-coverage): each could be driven
 (none needs a camera, file dialog or passkey), and none is yet: the oversell
-toggle on a cart line; adding a customer from the cart; the compliance info
+toggle on a cart line; the compliance info
 dialog (patient, prescriber, pharmacist); several carts; choosing a bills
-date range; a bill line's sales history page and its open-product link; the
+date range; a bill line's sales history page and its open-product link;
 a customer's purchase history tab; adding a supplier from a receipt;
 deleting a receipt line; filling and saving the product form's drug
 section (ข้อมูลยา).
