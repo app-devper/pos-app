@@ -30,6 +30,7 @@ import 'package:pos/presentation/category/add/category_add_view_model.dart';
 import 'package:pos/presentation/category/edit/category_edit_view_model.dart';
 import 'package:pos/presentation/category/main/category_view_model.dart';
 import 'package:pos/presentation/customer/add/customer_add_view_model.dart';
+import 'package:pos/presentation/customer/main/customer_orders_view_model.dart';
 import 'package:pos/presentation/customer/edit/customer_edit_view_model.dart';
 import 'package:pos/presentation/customer/main/customer_view_model.dart';
 import 'package:pos/presentation/customer/main/customers_view_model.dart';
@@ -89,6 +90,11 @@ Future<void> initPos() async {
     ),
   );
 
+  sl.registerFactory(
+    () => CustomerOrdersViewModel(
+      orderRepo: sl(),
+    ),
+  );
   sl.registerFactory(
     () => CustomerSearchViewModel(
       customerRepo: sl(),

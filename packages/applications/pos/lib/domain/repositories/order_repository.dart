@@ -12,6 +12,10 @@ abstract class OrderRepository {
 
   Future<List<OrderItemDetail>> getOrderItemByProductId(String productId);
 
+  /// The bills recorded for the customer [customerCode], newest first,
+  /// cancelled ones included.
+  Future<List<OrderSummary>> getOrdersByCustomerCode(String customerCode);
+
   Future<OrderDetail> getOrderById(String orderId);
 
   Future<OrderDetail> removeOrderById(String orderId);

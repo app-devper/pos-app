@@ -11,6 +11,7 @@ import 'package:design_system/widgets/title_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Project imports:
+import 'package:pos/presentation/customer/main/customer_orders_widget.dart';
 import 'package:pos/presentation/customer/main/customers_widget.dart';
 import '../pump.dart';
 import 'scroll.dart';
@@ -25,6 +26,7 @@ const _addressField = 'ที่อยู่';
 const _typeField = 'ประเภทลูกค้า';
 const _deleteButton = 'ลบลูกค้า';
 const _deleteQuestion = 'ต้องการลบลูกค้าใช่หรือไม่?';
+const _historyTab = 'ประวัติการซื้อ';
 
 /// A save's outcome (the next panel, or an error alert) arrives over HTTP.
 const _saveTimeout = Duration(seconds: 30);
@@ -185,6 +187,42 @@ class CustomerRobot {
     await shell.confirm();
     await _awaitOutcome(_menu);
   }
+
+  // --- Purchase history -----------------------------------------------------
+
+  /// From the detail: the ประวัติการซื้อ tab, until its bills have loaded
+  /// without an error.
+  Future<void> openPurchaseHistory() async {
+    await tester.tap(find
+        .descendant(of: find.byType(TabBar), matching: find.text(_historyTab))
+        .hitTestable());
+    await tester.pump();
+    // The tab's page slides in; its rows take taps once it has settled.
+    await pumpUntil(tester, () => !_tabMoving(), 'the $_historyTab tab to settle');
+    await pumpUntilFound(tester, find.byType(CustomerOrdersWidget));
+    await pumpUntilGone(
+        tester,
+        find.descendant(
+            of: find.byType(CustomerOrdersWidget),
+            matching: find.byType(ProgressIndicator)),
+        timeout: _saveTimeout);
+    expect(find.text('ลองใหม่'), findsNothing,
+        reason: 'the purchase history failed to load');
+  }
+
+  bool _tabMoving() {
+    final bar = find.byType(TabBar).evaluate().firstOrNull;
+    final controller = (bar?.widget as TabBar?)?.controller;
+    if (controller == null) return false;
+    return controller.indexIsChanging ||
+        (controller.animation?.isAnimating ?? false);
+  }
+
+  /// The purchase-history row of the bill [code].
+  Finder historyRow(String code) => find
+      .descendant(
+          of: find.byType(CustomerOrdersWidget), matching: find.text(code))
+      .hitTestable();
 
   // --- Form fields ----------------------------------------------------------
 

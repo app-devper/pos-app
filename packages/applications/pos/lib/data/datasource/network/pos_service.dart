@@ -200,6 +200,13 @@ class PosService {
     return client.get(url, headers: networkConfig.getHeaders(url));
   }
 
+  /// The bills recorded for the customer [customerCode], newest first.
+  Future<http.Response> getOrdersByCustomerCode(String customerCode) {
+    var url = Uri.parse('${networkConfig.getHostApp()}/api/pos/v1/orders'
+        '/customers/${Uri.encodeComponent(customerCode)}');
+    return client.get(url, headers: networkConfig.getHeaders(url));
+  }
+
   Future<http.Response> getOrderById(String orderId) {
     var url =
         Uri.parse('${networkConfig.getHostApp()}/api/pos/v1/orders/$orderId');

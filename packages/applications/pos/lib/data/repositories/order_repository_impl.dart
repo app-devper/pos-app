@@ -41,6 +41,13 @@ class OrderRepositoryImpl implements OrderRepository {
   }
 
   @override
+  Future<List<OrderSummary>> getOrdersByCustomerCode(
+      String customerCode) async {
+    final response = await posService.getOrdersByCustomerCode(customerCode);
+    return (jsonOrThrow(response) as List).toOrderSummariesDomain();
+  }
+
+  @override
   Future<OrderDetail> getOrderById(String orderId) async {
     final response = await posService.getOrderById(orderId);
     return (jsonOrThrow(response) as Map<String, dynamic>)

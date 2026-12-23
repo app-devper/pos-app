@@ -10,6 +10,7 @@ import 'package:design_system/widgets/title_bar.dart';
 import 'package:pos/presentation/core/readable_tab.dart';
 import 'package:pos/domain/model/core/core.dart';
 import 'package:pos/domain/model/customer/customer.dart';
+import 'package:pos/presentation/customer/main/customer_orders_widget.dart';
 
 // Project imports:
 
@@ -103,10 +104,7 @@ class _CustomerDetailWidgetState extends State<CustomerDetailWidget>
                       _buildCustomerInfo(widget.customer),
                     ],
                   )),
-              Container(
-                margin: const EdgeInsets.all(8.0),
-                child: const Center(child: Text('ประวัติการซื้อ tab')),
-              ),
+              CustomerOrdersWidget(customerCode: widget.customer.code),
             ],
           ),
         ),
