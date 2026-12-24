@@ -47,15 +47,26 @@ class StepChain {
   String? _broken;
 
   Future<void> run(String step, Future<void> Function() body) async {
-    final broken = _broken;
-    if (broken != null) {
-      fail('Not run: the earlier step "$broken" failed');
-    }
+    _expectWhole();
     try {
       await body();
     } on Object {
       _broken = step;
       rethrow;
+    }
+  }
+
+  /// A step that only reads what earlier steps made: it needs the chain
+  /// whole, but its own failure leaves the later steps to run.
+  Future<void> runAside(Future<void> Function() body) async {
+    _expectWhole();
+    await body();
+  }
+
+  void _expectWhole() {
+    final broken = _broken;
+    if (broken != null) {
+      fail('Not run: the earlier step "$broken" failed');
     }
   }
 }

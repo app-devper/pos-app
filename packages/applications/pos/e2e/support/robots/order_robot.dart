@@ -7,12 +7,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:common/widgets/loading_dialog.dart';
 import 'package:design_system/widgets/title_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Project imports:
 import 'package:pos/presentation/order/main/order_list_tile.dart';
 import 'package:pos/presentation/order/detail/order_detail_page.dart';
+import 'package:pos/presentation/order/history/order_history_page.dart';
+import 'package:pos/presentation/order/history/order_history_tile.dart';
+import 'package:pos/presentation/product/edit/product_edit_page.dart';
 import 'package:pos/presentation/order/main/order_page.dart';
 import 'package:pos/presentation/order/return/product_return_widget.dart';
 import 'package:pos/presentation/order/return/product_returns_history_widget.dart';
@@ -37,6 +41,8 @@ final _list = find.byType(OrderPage);
 final _detail = find.byType(OrderDetailPage);
 final _returnDialog = find.byType(ProductReturnWidget);
 final _history = find.byType(ProductReturnsHistoryWidget);
+final _salesHistory = find.byType(OrderHistoryPage);
+final _productEdit = find.byType(ProductEditPage);
 
 /// The bill's command menu in the AppBar, an admin's.
 final _billMenu = find
@@ -283,6 +289,74 @@ class OrderRobot {
 
   Finder historyShows(String text) =>
       find.descendant(of: _history, matching: find.text(text)).hitTestable();
+
+  // --- A line's sales history and product ----------------------------------
+
+  /// The row menu's ประวัติการขาย opens the product's sales history, once
+  /// its lines have loaded without an error.
+  Future<void> openSalesHistory(String productName) async {
+    await _chooseFromLineMenu(productName, 'ประวัติการขาย');
+    await pumpUntilFound(tester, _salesHistory.hitTestable());
+    await pumpUntilFound(tester,
+        find.descendant(of: _salesHistory, matching: _salesHistoryLines));
+    await shell.waitForSnackbarToClose();
+    await shell.expectScreenWithoutError(_salesHistory);
+  }
+
+  static final _salesHistoryLines = find.byType(OrderHistoryTile);
+
+  /// How many lines the sales history lists.
+  int get salesHistoryLineCount => find
+      .descendant(of: _salesHistory, matching: _salesHistoryLines)
+      .evaluate()
+      .length;
+
+  /// The sales history line of [quantity] showing [text] (exactly): its
+  /// paid amount, `75.00`, or its title, date and customer.
+  Finder salesHistoryLine(int quantity, String text) => find.descendant(
+      of: find.descendant(
+          of: _salesHistory,
+          matching: find.byWidgetPredicate(
+              (w) => w is OrderHistoryTile && w.line.quantity == quantity)),
+      matching: find.textContaining(text));
+
+  /// The amount the sales history's foot reads next to ยอดรวม.
+  String salesHistoryTotal() => _totalOn(_salesHistory);
+
+  /// The product the sales history is of, named above its lines.
+  Finder salesHistoryShows(String text) =>
+      find.descendant(of: _salesHistory, matching: find.text(text));
+
+  /// The sales history's back arrow, back to the bill.
+  Future<void> leaveSalesHistory() async {
+    await tester.tap(ShellRobot.backArrow.hitTestable());
+    await tester.pump();
+    await pumpUntilGone(tester, _salesHistory);
+    await pumpUntilFound(tester, _detail.hitTestable());
+  }
+
+  /// An admin's tap on [productName]'s row opens that product's edit page,
+  /// once the product has loaded.
+  Future<void> openLineProduct(String productName) async {
+    await tester.tap(_line(productName));
+    await tester.pump();
+    await pumpUntilFound(tester, _productEdit.hitTestable());
+    await pumpUntilGone(tester, find.byType(LoadingDialog));
+    await shell.expectScreenWithoutError(_productEdit);
+  }
+
+  /// The unchanged edit page's ปิด, back to the bill.
+  Future<void> closeLineProduct() async {
+    await shell.tapTitleBarAction('ปิด');
+    await pumpUntilGone(tester, _productEdit);
+    await pumpUntilFound(tester, _detail.hitTestable());
+  }
+
+  /// What the edit page's field [label] holds, e.g. 'ชื่อสินค้า'.
+  String productField(String label) => tester
+      .widget<TextField>(form.field(label, within: _productEdit))
+      .controller!
+      .text;
 
   /// The row menu's ลบรายการ (not the bill's ลบบิล), confirmed; the bill
   /// reloads.

@@ -1,11 +1,12 @@
 // A product of the run's own is sold through the selling screen (cash and
 // PromptPay, with a customer and a line discount), a short payment is
-// refused, and the bills are found under รายการขาย, returned from and
-// cancelled. Run with tools/e2e/run.sh <local|hosted> selling_test.dart.
+// refused, and the bills are found under รายการขาย, a line's sales history
+// and product opened, returned from and cancelled. Run with tools/e2e/run.sh <local|hosted> selling_test.dart.
 //
-// The six tests are one ordered chain sharing the run's product and bills:
+// Six tests are one ordered chain sharing the run's product and bills:
 // each one fails at once, naming the step that broke, when an earlier one
-// failed. Bills cannot be deleted, only cancelled: every bill this file
+// failed. The sales history step reads the chain's bills without being a
+// link in it. Bills cannot be deleted, only cancelled: every bill this file
 // records is cancelled before it ends (on screen, or by the clean-up), so
 // the stock is whole again before the product is deleted.
 //
@@ -230,6 +231,42 @@ void main() {
       await orders.openBill(_promptPayBill);
       expect(orders.lineShows(_product, '2×'), findsOneWidget);
       expect(orders.lineShows(_product, '40.00'), findsOneWidget);
+      await orders.leaveBill();
+    });
+  }, timeout: e2eTestTimeout);
+
+  testWidgets(
+      "a line's sales history lists the product's two bills, and tapping "
+      'the line opens the product', (tester) async {
+    // Aside from the chain: it only reads, and until pos-api has finding
+    // 48's fix (hosted) it fails without stopping the steps after it.
+    await _chain.runAside(() async {
+      // Arrange
+      final shell = await _signedInShell(tester);
+      final customer = await saleCustomer();
+      final orders = OrderRobot(shell);
+      await orders.openList();
+      await orders.openBill(_promptPayBill);
+
+      // Act
+      await orders.openSalesHistory(_product);
+
+      // Assert: both bills of the run's product, each as sold
+      expect(orders.salesHistoryShows(_product), findsOneWidget);
+      expect(orders.salesHistoryLineCount, 2);
+      expect(orders.salesHistoryLine(3, '75.00'), findsOneWidget);
+      expect(orders.salesHistoryLine(2, '40.00'), findsOneWidget);
+      expect(orders.salesHistoryLine(2, 'ลูกค้า: ${customer.name}'),
+          findsOneWidget);
+      expect(orders.salesHistoryTotal(), '฿115.00');
+
+      // Act
+      await orders.leaveSalesHistory();
+      await orders.openLineProduct(_product);
+
+      // Assert
+      expect(orders.productField('ชื่อสินค้า'), _product);
+      await orders.closeLineProduct();
       await orders.leaveBill();
     });
   }, timeout: e2eTestTimeout);

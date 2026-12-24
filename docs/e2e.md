@@ -89,8 +89,8 @@ listed under "Features no automated test drives yet" in
 | รายการขาย | returns history | `selling_test.dart` | — | |
 | รายการขาย | cancel a line | `selling_test.dart` | — | |
 | รายการขาย | cancel a bill | `selling_test.dart` | `bill_cancel_return` | |
-| รายการขาย | a line's sales history page (`/order-history`) | — | — | not automated yet; widget: `order_history_totals_test.dart`, the walk |
-| รายการขาย | a line opens its product's edit page | — | — | not automated yet |
+| รายการขาย | a line's sales history page (`/order-history`) | `selling_test.dart` (both bills of the run's product, the customer, ยอดรวม) | — | needs pos-api with finding 48 fixed; widget: `order_history_totals_test.dart` |
+| รายการขาย | a line opens its product's edit page | `selling_test.dart` | — | |
 | รายการขาย | receipt PDF, sales history CSV | — | — | cannot be automated here: web-only download code; the buttons are named and walked, never pressed |
 | สินค้า | list, search, sort by stock | `stock_in_test.dart`, `product_edit_test.dart` | `product_edit`, `stock_adjust`, `product_add_delete` | |
 | สินค้า | add a product (form) | `stock_in_test.dart` | `product_add_delete` | an empty name refused: Dart |

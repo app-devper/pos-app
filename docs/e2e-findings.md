@@ -107,6 +107,7 @@ but some change what a sighted user sees:
 | 45 | found writing `cart_customer_test.dart`: a customer added from the cart (ข้อมูลลูกค้า → เพิ่มลูกค้า) was saved, but the picker stayed open and the cart had no customer: the cashier had to find the new customer in the list and pick them | the customer just added goes on the cart and the picker closes with the form | `cart_add_customer_test.dart`; `cart_customer_test.dart` |
 | 46 | seen writing `receipt_lines_test.dart`: a supplier added from a new receipt's picker is offered on return, but the receipt does not pick them; the add page stays open for the next supplier, so it is closed by hand and the new one chosen from the dropdown. Unlike the cart (45), no wrong record follows, only two more taps | left as it is: the add page is the shared one under จัดการ, made to add several in a row | `receipt_lines_test.dart` |
 | 47 | found writing the purchase-history e2e: a customer's ประวัติการซื้อ tab showed only the placeholder text `ประวัติการซื้อ tab` (since it was added), though pos-api has `GET /orders/customers/:customerCode` | the tab lists the customer's bills, newest first, cancelled ones marked, each opening its bill; with none it says ยังไม่มีประวัติการซื้อ, and a failed load offers a retry | `customer_orders_test.dart`; `cart_customer_test.dart` |
+| 48 | found writing the sales-history e2e: a bill line's ประวัติการขาย page (`/order-history`) always listed nothing and a total of 0.00. pos-api's `GET /orders/item-details/products/:id` matched the dates as a sub-document (`form.StartDate`, not `.Time`, in `GetOrderItemOrderDetailsByProductId`), so no line ever matched; and with no range sent (the app sends none) gin's `required` did not fail on the struct-typed date, so the end stayed the zero time | fixed in pos-api (`fix/product-sales-history-dates`): the query compares times, and a missing end reads up to now. The app is unchanged. pos-api returns only standing lines here, so the page's cancelled mark is never seen from the server; it lists all of a product's lines in one answer, unpaged, as the customer's purchase history does (owner: page it?). Until that pos-api is deployed, `hosted` runs of this step fail, without stopping the chain | pos-api `order_item_details_by_product_mongo_test.go`, `get_order_item_details_by_product_id_test.go`; `selling_test.dart` "a line's sales history lists the product's two bills, and tapping the line opens the product" |
 
 ## What remains, most serious first
 
@@ -163,8 +164,7 @@ From the coverage table in [e2e.md](e2e.md#2-coverage): each could be driven
 (none needs a camera, file dialog or passkey), and none is yet: the oversell
 toggle on a cart line; the compliance info
 dialog (patient, prescriber, pharmacist); several carts; choosing a bills
-date range; a bill line's sales history page and its open-product link;
-filling and saving the product form's drug
+date range; filling and saving the product form's drug
 section (ข้อมูลยา).
 
 ## The findings in detail
