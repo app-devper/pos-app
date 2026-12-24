@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 // Package imports:
 import 'package:common/core/ext/number_ext.dart';
+import 'package:common/core/ext/widget_ext.dart';
 import 'package:design_system/widgets/title_bar.dart';
 
 // Project imports:
@@ -175,7 +176,9 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
                 _buildListItem('สต็อกขั้นต่ำ', '${product.minStock}'),
                 // pos-api counts a unit sold with no stock down (-1 each) and a
                 // cancel of one back up: the units sold first are -soldFirst.
-                if (product.soldFirst != 0) ...[
+                // Above 0 (a bill cancelled after its sold first was cleared)
+                // there is nothing sold first to show.
+                if (product.soldFirst < 0) ...[
                   _buildListItem(
                       'ขายก่อน (Sold First)', '${-product.soldFirst}'),
                   if (widget.onClearSoldFirst != null)
@@ -184,9 +187,11 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
-                          onPressed: () {
-                            widget.onClearSoldFirst!(product.id);
-                          },
+                          onPressed: () => showConfirmDialog(
+                              context,
+                              'ยืนยันการล้างค่าขายก่อน '
+                              '${-product.soldFirst} ของ ${product.name}',
+                              () => widget.onClearSoldFirst?.call(product.id)),
                           child: const Text(
                             'ล้างค่าขายก่อน',
                             style: TextStyle(

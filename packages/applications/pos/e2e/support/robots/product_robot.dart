@@ -246,10 +246,20 @@ class ProductRobot {
   /// Whether the detail shows a ขายก่อน row at all.
   Finder get soldFirstRow => _inDetail(find.text(_soldFirstLabel));
 
-  /// The detail's ล้างค่าขายก่อน, until its ขายก่อน row is gone.
-  Future<void> clearSoldFirst() async {
+  /// The detail's ล้างค่าขายก่อน, its question ([question]) confirmed,
+  /// until its ขายก่อน row is gone.
+  Future<void> clearSoldFirst({required String question}) async {
     await tester.tap(_inDetail(find.text('ล้างค่าขายก่อน')));
     await tester.pump();
+    final dialog = find.byType(AlertDialog);
+    await pumpUntilFound(tester, dialog.hitTestable());
+    expect(find.descendant(of: dialog, matching: find.text(question)),
+        findsOneWidget);
+    // Its actions are cancel, then confirm.
+    await tester.tap(
+        find.descendant(of: dialog, matching: find.byType(TextButton)).last);
+    await tester.pump();
+    await pumpUntilGone(tester, dialog);
     await pumpUntilGone(tester, soldFirstRow);
     await shell.expectScreenWithoutError(_detail);
   }

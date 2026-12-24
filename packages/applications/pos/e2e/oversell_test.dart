@@ -102,7 +102,8 @@ void main() {
     expect(products.soldFirst(2), findsOneWidget);
 
     // Act
-    await products.clearSoldFirst();
+    await products.clearSoldFirst(
+        question: 'ยืนยันการล้างค่าขายก่อน 2 ของ $_product');
 
     // Assert
     expect(products.soldFirstRow, findsNothing);
