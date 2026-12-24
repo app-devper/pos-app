@@ -33,6 +33,7 @@ const _stockTimeout = Duration(seconds: 20);
 final _list = find.byType(ProductsWidget);
 final _detail = find.byType(ProductDetailWidget);
 final _adjustDialog = find.byType(StockAdjustmentWidget);
+const _soldFirstLabel = 'ขายก่อน (Sold First)';
 
 /// The add button beside the list's search, on every layout.
 final _addButton = find.byTooltip(_addMenuItem).hitTestable();
@@ -235,6 +236,23 @@ class ProductRobot {
   /// The stock tab's total for the unit: `คงเหลือรวมทั้งหมด: <q> <unit>`.
   Finder stockTotal(int quantity, String unit) =>
       _inDetail(find.text('คงเหลือรวมทั้งหมด: $quantity $unit'));
+
+  /// The detail's ขายก่อน row showing [quantity] units sold with no stock.
+  Finder soldFirst(int quantity) => _inDetail(find.descendant(
+      of: find.ancestor(
+          of: find.text(_soldFirstLabel), matching: find.byType(ListTile)),
+      matching: find.text('$quantity')));
+
+  /// Whether the detail shows a ขายก่อน row at all.
+  Finder get soldFirstRow => _inDetail(find.text(_soldFirstLabel));
+
+  /// The detail's ล้างค่าขายก่อน, until its ขายก่อน row is gone.
+  Future<void> clearSoldFirst() async {
+    await tester.tap(_inDetail(find.text('ล้างค่าขายก่อน')));
+    await tester.pump();
+    await pumpUntilGone(tester, soldFirstRow);
+    await shell.expectScreenWithoutError(_detail);
+  }
 
   /// A stock row whose expiry the tab shows as [shortDate] (d/M/yy).
   Finder stockRowExpiring(String shortDate) => _inDetail(find.text(shortDate));

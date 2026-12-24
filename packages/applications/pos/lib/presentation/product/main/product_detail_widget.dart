@@ -173,9 +173,11 @@ class _ProductDetailWidgetState extends State<ProductDetailWidget>
                     findProductStatus(product.status).name,
                     color: colorStatus),
                 _buildListItem('สต็อกขั้นต่ำ', '${product.minStock}'),
-                if (product.soldFirst > 0) ...[
+                // pos-api counts a unit sold with no stock down (-1 each) and a
+                // cancel of one back up: the units sold first are -soldFirst.
+                if (product.soldFirst != 0) ...[
                   _buildListItem(
-                      'ขายก่อน (Sold First)', '${product.soldFirst}'),
+                      'ขายก่อน (Sold First)', '${-product.soldFirst}'),
                   if (widget.onClearSoldFirst != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16.0),

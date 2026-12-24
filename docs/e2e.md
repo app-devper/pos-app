@@ -71,7 +71,7 @@ listed under "Features no automated test drives yet" in
 | ขายสินค้า | quantity dialog `จำนวนสินค้า` (the line's `2x`) | `selling_test.dart` | — | layout: `quantity_dialog_layout_test.dart`, the sweep |
 | ขายสินค้า | line dialog: per-unit discount, remove the line | `selling_test.dart` (discount and remove), `product_edit_test.dart` (remove only) | — | |
 | ขายสินค้า | the line's + and − | — | `sell_and_bill` (the product tapped twice) | widget: `cart_order_item_layout_test.dart` taps each button |
-| ขายสินค้า | oversell toggle on a line | — | — | not automated yet; widget: its name and tap (`cart_order_item_layout_test.dart`) |
+| ขายสินค้า | oversell toggle on a line: an oversold line is owed and paid off by the next stock in (its bill's `เกิน 2` goes); a line not marked sells the rest as ขายก่อน, which stock in leaves alone, shown on the product and cleared there (ล้างค่าขายก่อน) | `oversell_test.dart` | — | widget: its name and tap (`cart_order_item_layout_test.dart`); the product's ขายก่อน row (`product_sold_first_test.dart`) |
 | ขายสินค้า | choose a customer for the sale, take it off | `selling_test.dart` | `customer` | |
 | ขายสินค้า | add a customer from the cart (customer add dialog) | `cart_customer_test.dart` (local only: pos-api keeps a removed customer, archived) | — | widget: `cart_add_customer_test.dart` |
 | ขายสินค้า | compliance info dialog (patient, prescriber, pharmacist) | — | — | not automated yet. It is opened by hand and tied to no category: what a category requires is a customer (the row below) |

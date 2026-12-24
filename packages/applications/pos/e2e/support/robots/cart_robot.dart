@@ -93,6 +93,20 @@ class CartRobot {
     await pumpUntilFound(tester, lineShows(productName, '${quantity}x'));
   }
 
+  /// Taps the line's ขายเกินสต็อก pill and waits until it says the line
+  /// may sell beyond stock (its tooltip, which names the line by its
+  /// product and [unit], changes).
+  Future<void> allowOversell(String productName, {required String unit}) async {
+    Finder pill(String tooltip) => find.descendant(
+        of: line(productName),
+        matching: find.byTooltip('$tooltip $productName $unit'));
+    expect(pill('อนุญาตขายเกินสต็อก'), findsOneWidget,
+        reason: '$productName\'s line should not allow oversell yet');
+    await tester.tap(pill('อนุญาตขายเกินสต็อก'));
+    await tester.pump();
+    await pumpUntilFound(tester, pill('อนุญาตขายเกินสต็อกแล้ว'));
+  }
+
   /// Opens the line dialog (the line's title) and types [amount] baht off
   /// each unit.
   Future<void> setLineDiscountBaht(String productName, num amount) async {
