@@ -136,6 +136,7 @@ void main() {
 
     await service.createOrder(body);
     await service.getOrderRange('2026-01-01', '2026-01-31');
+    await service.getOrdersByCustomerCode(id);
     await service.getOrderById(id);
     await service.removeOrderById(id);
     await service.removeProductByOrderProductId(id, id);

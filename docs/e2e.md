@@ -110,7 +110,7 @@ listed under "Features no automated test drives yet" in
 | สินค้า | ประวัติ and ปรับสต็อก tabs | `stock_in_test.dart`, `stock_count_test.dart` | `stock_adjust` | |
 | จัดการ | ร้านค้าของฉัน (shop profile) | `navigation_test.dart` (opened, never saved) | `navigation` (tile shown) | saving is not automated: on the hosted target it is the shop's real profile |
 | จัดการ | จัดการลูกค้า: list, search, add, detail, edit, remove | `customer_test.dart` | `customer` | |
-| จัดการ | a customer's purchase history tab | — | — | not automated yet |
+| จัดการ | a customer's purchase history tab | `cart_customer_test.dart` (local only) | — | widget: `customer_orders_test.dart` |
 | จัดการ | จัดการผู้ใช้งาน | — | `navigation` (tile shown) | cannot be automated here: UM's own screens |
 | จัดการ | Goods Receipt: list, new, supplier, a line through the product picker, import | `stock_in_test.dart` | `receive_stock` | |
 | จัดการ | Goods Receipt: the receipt line dialog `เพิ่มรายการรับสินค้า` (product through the picker, quantity, lot, expiry) | `stock_in_test.dart` (through `ReceiveRobot`) | `receive_stock` | widget: `receive_item_dialog_test.dart`, the sweep and walk |
