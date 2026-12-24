@@ -82,7 +82,7 @@ listed under "Features no automated test drives yet" in
 | สินค้า | the edit form's ประเภทสินค้า lists the shop's categories from pos-api | `category_customer_test.dart` (local only) | — | |
 | ขายสินค้า | several carts (the cart slots) | — | — | not automated yet |
 | รายการขาย | the list: row numbers, a cancelled bill marked `ยกเลิกแล้ว`, ยอดรวม leaving it out | `selling_test.dart` | `sell_and_bill`, `bill_cancel_return` | |
-| รายการขาย | the date-range dropdown | `navigation_test.dart` (shown to an admin only) | — | choosing a range is not automated yet |
+| รายการขาย | the date-range dropdown | `navigation_test.dart` (shown to an admin only), `selling_test.dart` (เมื่อวาน leaves out today's bill; เดือนนี้, เลือกวัน and a one-day ช่วงวันที่ list it) | — | เดือนที่แล้ว is not chosen |
 | รายการขาย | store filter chips (All, Store, Online) | `navigation_test.dart`, `selling_test.dart` (All lists a PromptPay bill) | — | a chip's label is not text on the web |
 | รายการขาย | bill detail: lines, totals | `selling_test.dart` | `sell_and_bill`, `bill_cancel_return` | |
 | รายการขาย | return dialog `รับคืนสินค้า` | `selling_test.dart` | `bill_cancel_return` | |

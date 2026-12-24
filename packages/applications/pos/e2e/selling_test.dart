@@ -362,6 +362,31 @@ void main() {
     }, timeout: e2eTestTimeout);
   });
 
+  // Reads the chain's cash bill, recorded today; a range that holds today
+  // lists it, one that does not leaves it out.
+  group('the bills date range', () {
+    testWidgets('a range lists the bills of its days only', (tester) async {
+      // Arrange
+      final orders = OrderRobot(await _signedInShell(tester));
+      await orders.openList();
+      final today = DateTime.now();
+
+      // Act / Assert
+      await orders.chooseRange('เมื่อวาน');
+      expect(await orders.isListed(_cashBill), isFalse,
+          reason: 'yesterday leaves out a bill of today');
+      await orders.chooseRange('เดือนนี้');
+      expect(await orders.isListed(_cashBill), isTrue);
+      await orders.chooseRange('วันนี้');
+      await orders.chooseOfferedDay();
+      expect(await orders.isListed(_cashBill), isTrue,
+          reason: 'the date picker offers today');
+      await orders.chooseOneDayRange(today.day);
+      expect(await orders.isListed(_cashBill), isTrue,
+          reason: 'a range of today alone');
+    }, timeout: e2eTestTimeout);
+  });
+
   // Was finding #2: DELETE /orders/items/:id marks the line CANCELLED and
   // recomputes the bill (ledger/cancel.go:64-90); GET /orders/:id still
   // returns the line. The detail marks it and leaves it out of its total.

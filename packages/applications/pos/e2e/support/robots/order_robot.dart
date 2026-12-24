@@ -18,6 +18,7 @@ import 'package:pos/presentation/order/history/order_history_page.dart';
 import 'package:pos/presentation/order/history/order_history_tile.dart';
 import 'package:pos/presentation/product/edit/product_edit_page.dart';
 import 'package:pos/presentation/order/main/order_page.dart';
+import 'package:pos/presentation/order/main/order_ui_model.dart';
 import 'package:pos/presentation/order/return/product_return_widget.dart';
 import 'package:pos/presentation/order/return/product_returns_history_widget.dart';
 import '../api/order_api.dart';
@@ -74,6 +75,64 @@ class OrderRobot {
     await tester.tap(shell.filterPill(label));
     await tester.pump();
     await _settleList();
+  }
+
+  /// An admin's range dropdown: chooses the preset [label] (วันนี้,
+  /// เมื่อวาน, เดือนนี้, เดือนที่แล้ว) and waits for the list to reload.
+  Future<void> chooseRange(String label) async {
+    await _openRangeOption(label);
+    await _settleList();
+  }
+
+  /// เลือกวัน, then the date picker's OK on the day it offers: the day
+  /// the list showed, today after [openList].
+  Future<void> chooseOfferedDay() async {
+    await _openRangeOption('เลือกวัน');
+    final picker = find.byType(DatePickerDialog);
+    await pumpUntilFound(tester, picker.hitTestable());
+    final ok = MaterialLocalizations.of(tester.element(picker)).okButtonLabel;
+    await tester.tap(
+        find.descendant(of: picker, matching: find.text(ok)).hitTestable());
+    await tester.pump();
+    await pumpUntilGone(tester, picker);
+    await _settleList();
+  }
+
+  /// ช่วงวันที่, then taps [day] of the picker's last month (the current
+  /// one: it ends today) as both start and end, and ตกลง.
+  Future<void> chooseOneDayRange(int day) async {
+    await _openRangeOption('ช่วงวันที่');
+    final picker = find.byType(DateRangePickerDialog);
+    await pumpUntilFound(tester, picker.hitTestable());
+    final dayCell =
+        find.descendant(of: picker, matching: find.text('$day')).hitTestable();
+    for (var tap = 0; tap < 2; tap++) {
+      await tester.tap(dayCell.last);
+      await tester.pump();
+    }
+    await tester.tap(
+        find.descendant(of: picker, matching: find.text('ตกลง')).hitTestable());
+    await tester.pump();
+    await pumpUntilGone(tester, picker);
+    await _settleList();
+  }
+
+  /// [text] (exactly) above the list, where the chosen dates are named.
+  Finder listShows(String text) =>
+      find.descendant(of: _list, matching: find.text(text)).hitTestable();
+
+  Future<void> _openRangeOption(String label) async {
+    await tester.tap(shell.rangeDropdown);
+    await tester.pump();
+    final option = find
+        .descendant(
+            of: find.byWidgetPredicate(
+                (w) => w is DropdownMenuItem && w.value is Range),
+            matching: find.text(label))
+        .hitTestable();
+    await pumpUntilFound(tester, option);
+    await tester.tap(option.last);
+    await tester.pump();
   }
 
   /// The rows showing [bill]'s number and total (`฿` before it), on a
