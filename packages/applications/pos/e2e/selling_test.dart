@@ -3,9 +3,10 @@
 // refused, and the bills are found under รายการขาย, a line's sales history
 // and product opened, returned from and cancelled. Run with tools/e2e/run.sh <local|hosted> selling_test.dart.
 //
-// The seven tests are one ordered chain sharing the run's product and bills:
+// Six tests are one ordered chain sharing the run's product and bills:
 // each one fails at once, naming the step that broke, when an earlier one
-// failed. Bills cannot be deleted, only cancelled: every bill this file
+// failed. The sales history step reads the chain's bills without being a
+// link in it. Bills cannot be deleted, only cancelled: every bill this file
 // records is cancelled before it ends (on screen, or by the clean-up), so
 // the stock is whole again before the product is deleted.
 //
@@ -237,7 +238,9 @@ void main() {
   testWidgets(
       "a line's sales history lists the product's two bills, and tapping "
       'the line opens the product', (tester) async {
-    await _step('sales history and product link', () async {
+    // Aside from the chain: it only reads, and until pos-api has finding
+    // 48's fix (hosted) it fails without stopping the steps after it.
+    await _chain.runAside(() async {
       // Arrange
       final shell = await _signedInShell(tester);
       final customer = await saleCustomer();
