@@ -163,8 +163,8 @@ The screens with no way in are walked and laid out by the widget tests
 From the coverage table in [e2e.md](e2e.md#2-coverage): each could be driven
 (none needs a camera, file dialog or passkey), and none is yet: the oversell
 toggle on a cart line; the compliance info
-dialog (patient, prescriber, pharmacist); several carts; choosing a bills
-date range; filling and saving the product form's drug
+dialog (patient, prescriber, pharmacist); several carts; filling and
+saving the product form's drug
 section (ข้อมูลยา).
 
 ## The findings in detail

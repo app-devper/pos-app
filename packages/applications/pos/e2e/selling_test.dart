@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 
 // Package imports:
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 // Project imports:
 import 'support/api/order_api.dart';
@@ -359,6 +360,51 @@ void main() {
       expect(await orders.isListed(_cashBill), isTrue);
       expect(orders.rowShows(_cashBill, 'ยกเลิกแล้ว'), findsOneWidget);
       expect(orders.listTotal(), await todaysCountedTotalText());
+    }, timeout: e2eTestTimeout);
+  });
+
+  // Reads the chain's cash bill, recorded today. Each choice starts from
+  // เมื่อวาน, which leaves the bill out, so a choice that holds today must
+  // bring it back: a choice the list ignored cannot pass.
+  group('the bills date range', () {
+    testWidgets('a range lists the bills of its days only', (tester) async {
+      // Arrange
+      final orders = OrderRobot(await _signedInShell(tester));
+      await orders.openList();
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final yesterday = today.subtract(const Duration(days: 1));
+      expect(_cashBill.rowTitle, startsWith(DateFormat('dd/MM/').format(today)),
+          reason: 'the run crossed midnight: the chain\'s bill is not of '
+              'today; run the file again');
+      Future<void> fromYesterday() async {
+        await orders.chooseRange('เมื่อวาน');
+        await orders.expectListedAfterReload(_cashBill,
+            listed: false, reason: 'yesterday leaves out a bill of today');
+        expect(orders.listShows(orders.shortDate(yesterday)), findsOneWidget);
+      }
+
+      // Act / Assert: a preset
+      await fromYesterday();
+      await orders.chooseRange('เดือนนี้');
+      await orders.expectListedAfterReload(_cashBill,
+          listed: true, reason: 'this month holds today');
+
+      // Act / Assert: one day from the picker
+      await fromYesterday();
+      await orders.chooseDay(today.day,
+          nextMonth: yesterday.month != today.month);
+      await orders.expectListedAfterReload(_cashBill,
+          listed: true, reason: 'the day picked is today');
+      expect(orders.listShows(orders.shortDate(today)), findsOneWidget);
+
+      // Act / Assert: a range of today alone
+      await fromYesterday();
+      await orders.chooseOneDayRange(today.day);
+      await orders.expectListedAfterReload(_cashBill,
+          listed: true, reason: 'a range of today alone');
+      expect(orders.listShows(orders.shortDate(today)), findsNWidgets(2),
+          reason: 'the range names today as its start and its end');
     }, timeout: e2eTestTimeout);
   });
 
